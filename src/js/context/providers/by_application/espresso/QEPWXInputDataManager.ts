@@ -121,8 +121,7 @@ class QEPWXInputDataManager extends JSONSchemaDataProvider<Schema, ExternalConte
             };
         });
 
-        const { elementsWithLabelsArray } = basis;
-        const uniqueElementsWithLabels = [...new Set(elementsWithLabelsArray)];
+        const uniqueElementsWithLabels = [...new Set(basis.elementsWithLabelsArray)];
 
         const ATOMIC_SPECIES_WITH_LABELS = uniqueElementsWithLabels.map((symbol) => {
             if (symbol.length > 3) {
@@ -145,9 +144,9 @@ class QEPWXInputDataManager extends JSONSchemaDataProvider<Schema, ExternalConte
         const CELL_PARAMETERS_STANDARD_REPRESENTATION = { v1, v2, v3 };
 
         const ATOMIC_POSITIONS = basis.elementsCoordinatesConstraintsArray.map(
-            ([, , coordinate, constraint], index) => {
+            ([element, label, coordinate, constraint]) => {
                 return {
-                    X: elementsWithLabelsArray[index],
+                    X: `${element}${label ?? ""}`,
                     x: coordinate[0],
                     y: coordinate[1],
                     z: coordinate[2],
