@@ -27,12 +27,15 @@ dependencies = [
     "mat3ra-ade",
     "mat3ra-made",
     "mat3ra-periodic-table",
-    "mat3ra-prode",
     "scipy",
     "mat3ra-standata>=2026.10.22.post1",
 ]
 
 [project.optional-dependencies]
+# tracking separately the deps required to use the tools module
+tools = [
+    "mat3ra-prode",
+]
 dev = [
     "pre-commit",
     "black",
@@ -45,6 +48,7 @@ tests = [
     "coverage[toml]>=5.3",
     "pytest",
     "pytest-cov",
+    "mat3ra-wode[tools]",
 ]
 all = [
     "mat3ra-wode[tests]",

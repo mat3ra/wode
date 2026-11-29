@@ -4,8 +4,9 @@ from mat3ra.esse.models.context_providers_directory.points_grid_data_provider im
     PointsGridDataProviderSchema,
 )
 from mat3ra.made.material import Material
+from mat3ra.standata.materials import Materials
 from mat3ra.wode.context.providers import PointsGridDataProvider
-from mat3ra.wode.context.providers.points_grid_data_provider import DEFAULT_KPPRA, kgrid_from_density
+from mat3ra.wode.context.providers.points_grid_data_provider import DEFAULT_KPPRA
 from pydantic import ValidationError
 
 
@@ -225,34 +226,17 @@ def test_standata_material_drives_derivation():
     assert len(data["reciprocalVectorRatios"]) == 3
 
 
-def _lattice_material(a, b, c):
-    return Material.create(
-        {
-            "name": "test",
-            "lattice": {
-                "a": a,
-                "b": b,
-                "c": c,
-                "alpha": 90,
-                "beta": 90,
-                "gamma": 90,
-                "type": "ORC",
-                "units": {"length": "angstrom", "angle": "degree"},
-            },
-            "basis": {
-                "elements": [{"id": 0, "value": "Si"}],
-                "coordinates": [{"id": 0, "value": [0, 0, 0]}],
-                "units": "crystal",
-            },
-        }
-    )
+@pytest.mark.parametrize(
+    "material_name,periodic_dimensions,expected_dimensions",
+    [
+        ("Graphene", (0, 1), [18, 18, 1]),
+        ("Silicon", (0, 1, 2), [12, 12, 12]),
+    ],
+)
+def test_points_grid_data_provider_calculate_dimensions_from_density(
+    material_name, periodic_dimensions, expected_dimensions
+):
+    material = Material.create(Materials.get_by_name_first_match(material_name))
+    provider = PointsGridDataProvider(material=material)
 
-
-def test_kgrid_from_density_monolayer():
-    material = _lattice_material(a=15.05, b=8.69, c=20.0)
-    assert kgrid_from_density(material, 6, periodic_dims=(0, 1)) == [3, 5, 1]
-
-
-def test_kgrid_from_density_cubic():
-    material = _lattice_material(a=5.0, b=5.0, c=5.0)
-    assert kgrid_from_density(material, 6) == [8, 8, 8]
+    assert provider.calculate_dimensions_from_density(6, periodic_dimensions) == expected_dimensions
