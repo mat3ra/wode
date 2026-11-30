@@ -22,7 +22,7 @@ dependencies = [
     "numpy",
     "mat3ra-code",
     "mat3ra-utils[extra]>=2026.10.22.post0",
-    "mat3ra-esse>=2026.11.30.post0",
+    "mat3ra-esse",
     "mat3ra-mode",
     "mat3ra-ade",
     "mat3ra-made>=2026.11.30.post0",
