@@ -25,7 +25,7 @@ dependencies = [
     "mat3ra-esse>=2026.11.30.post0",
     "mat3ra-mode",
     "mat3ra-ade",
-    "mat3ra-made @ git+https://github.com/mat3ra/made.git@ae031bbb828d0c5df272c03d7c81c399454c185c",
+    "mat3ra-made>=2026.11.30.post0",
     "mat3ra-periodic-table",
     "scipy",
     "mat3ra-standata>=2026.10.22.post1",
