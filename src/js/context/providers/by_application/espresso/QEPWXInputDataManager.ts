@@ -36,7 +36,15 @@ export type MethodDataExternalContext = {
     methodData?: MethodData;
 };
 
-type Data = QEPwxContextProviderSchema;
+/**
+ * CELL_PARAMETERS in the standard orientation of the lattice type, where pw.x, which looks
+ * for symmetry only about its Cartesian axes, finds the lattice's full point group. A
+ * template opts in by using it instead of CELL_PARAMETERS; fractional coordinates are the
+ * same for both.
+ */
+type Data = QEPwxContextProviderSchema & {
+    CELL_PARAMETERS_STANDARD_REPRESENTATION: QEPwxContextProviderSchema["CELL_PARAMETERS"];
+};
 type Schema = InputContextItemSchema & { data: Data };
 type ExternalContext = JinjaExternalContext &
     WorkflowExternalContext &
@@ -116,10 +124,12 @@ class QEPWXInputDataManager extends JSONSchemaDataProvider<Schema, ExternalConte
         const uniqueElementsWithLabels = [...new Set(basis.elementsWithLabelsArray)];
 
         const ATOMIC_SPECIES_WITH_LABELS = uniqueElementsWithLabels.map((symbol) => {
-            const symbolWithoutLabel = symbol.replace(/\d$/, "") as AtomicElementValue;
-            const label = symbol.match(/\d$/g) ? symbol.match(/\d$/g)?.[0] : "";
+            if (symbol.length > 3) {
+                throw new Error(`Species ${symbol} is longer than the 3 characters pw.x reads`);
+            }
+            const symbolWithoutLabel = symbol.replace(/\d+$/, "") as AtomicElementValue;
             return {
-                X: `${symbolWithoutLabel}${label}`,
+                X: symbol,
                 Mass_X: PERIODIC_TABLE[symbolWithoutLabel].atomic_mass,
                 PseudoPot_X: this.getPseudopotentialReference(symbolWithoutLabel),
             };
@@ -130,11 +140,13 @@ class QEPWXInputDataManager extends JSONSchemaDataProvider<Schema, ExternalConte
             v2: lattice.vectorArrays[1],
             v3: lattice.vectorArrays[2],
         };
+        const [v1, v2, v3] = lattice.vectorArraysInStandardOrientation;
+        const CELL_PARAMETERS_STANDARD_REPRESENTATION = { v1, v2, v3 };
 
         const ATOMIC_POSITIONS = basis.elementsCoordinatesConstraintsArray.map(
             ([element, label, coordinate, constraint]) => {
                 return {
-                    X: `${element}${label}`,
+                    X: `${element}${label ?? ""}`,
                     x: coordinate[0],
                     y: coordinate[1],
                     z: coordinate[2],
@@ -156,6 +168,7 @@ class QEPWXInputDataManager extends JSONSchemaDataProvider<Schema, ExternalConte
             ATOMIC_POSITIONS,
             ATOMIC_POSITIONS_WITHOUT_CONSTRAINTS: basis.atomicPositions.join("\n"),
             CELL_PARAMETERS,
+            CELL_PARAMETERS_STANDARD_REPRESENTATION,
             contextProviderName: "qe-pwx" as const,
         };
     }
