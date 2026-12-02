@@ -2,6 +2,7 @@ from typing import Any, Dict
 
 import pytest
 from mat3ra.made.material import Material
+from mat3ra.standata.materials import Materials
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode import Workflow
 from mat3ra.wode.tools.espresso import (
@@ -16,6 +17,7 @@ FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
 RELAX_UNIT_NAMES = ["pw_relax"]
 SURFACE_ENERGY_WORKFLOW = "surface_energy.json"
 SCF_KGRID = [4, 4, 1]
+MATERIAL_NAME = "Graphene"
 
 
 def _relax_workflow():
@@ -58,34 +60,10 @@ def _surface_workflow():
     return Workflow.create(config)
 
 
-def _material_stub(number_of_atoms=2, reciprocal_vector_ratios=[1.0, 1.0, 0.5]):
-    """A real `Material` whose orthorhombic lattice yields the requested ratios."""
-    a, b, c = (2.0 / ratio for ratio in reciprocal_vector_ratios)
-    return Material.create(
-        {
-            "name": "test",
-            "lattice": {
-                "a": a,
-                "b": b,
-                "c": c,
-                "alpha": 90,
-                "beta": 90,
-                "gamma": 90,
-                "type": "ORC",
-                "units": {"length": "angstrom", "angle": "degree"},
-            },
-            "basis": {
-                "elements": [{"id": i, "value": "Si"} for i in range(number_of_atoms)],
-                "coordinates": [{"id": i, "value": [i * 0.1] * 3} for i in range(number_of_atoms)],
-                "units": "crystal",
-            },
-        }
-    )
-
-
 def test_apply_scf_kgrid_updates_pw_scf_context():
     workflow = _surface_workflow()
-    apply_scf_kgrid(workflow, scf_kgrid=SCF_KGRID, first_only=True, material=_material_stub())
+    material = Material.create(Materials.get_by_name_first_match(MATERIAL_NAME))
+    apply_scf_kgrid(workflow, scf_kgrid=SCF_KGRID, first_only=True, material=material)
     unit = next(
         subworkflow.get_unit_by_name(name="pw_scf")
         for subworkflow in workflow.subworkflows
@@ -94,8 +72,8 @@ def test_apply_scf_kgrid_updates_pw_scf_context():
     kgrid_item = next(item for item in unit.context if item.get("name") == "kgrid")
     assert kgrid_item["data"]["dimensions"] == SCF_KGRID
     # KPPRA is per reciprocal atom, and the ratios come from the lattice -- both via `material`.
-    assert kgrid_item["data"]["gridMetricValue"] == 4 * 4 * 1 * 2
-    assert kgrid_item["data"]["reciprocalVectorRatios"] == [1.0, 1.0, 0.5]
+    assert kgrid_item["data"]["gridMetricValue"] == 4 * 4 * 1 * material.basis.number_of_atoms
+    assert kgrid_item["data"]["reciprocalVectorRatios"] == [1.0, 1.0, 0.107]
 
 
 @pytest.mark.parametrize("wavefunction,density", [(40, 200), (60, 480)])
