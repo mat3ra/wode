@@ -1,23 +1,12 @@
 from typing import Any, Dict
 
 import pytest
-from mat3ra.made.material import Material
-from mat3ra.standata.materials import Materials
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode import Workflow
-from mat3ra.wode.tools.espresso import (
-    apply_planewave_cutoffs,
-    apply_scf_kgrid,
-    get_kgrid_of_job,
-    get_kgrid_query,
-    patch_workflow_qe_input,
-)
+from mat3ra.wode.tools.espresso import get_kgrid_of_job, patch_workflow_qe_input
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
 RELAX_UNIT_NAMES = ["pw_relax"]
-SURFACE_ENERGY_WORKFLOW = "surface_energy.json"
-SCF_KGRID = [4, 4, 1]
-MATERIAL_NAME = "Graphene"
 
 
 def _relax_workflow():
@@ -53,57 +42,6 @@ def test_patch_workflow_qe_input(parameters, present, absent, error):
         assert text in content
     for text in absent:
         assert text not in content
-
-
-def _surface_workflow():
-    config = WorkflowStandata.filter_by_application("espresso").get_by_name_first_match(SURFACE_ENERGY_WORKFLOW)
-    return Workflow.create(config)
-
-
-def test_apply_scf_kgrid_updates_pw_scf_context():
-    workflow = _surface_workflow()
-    material = Material.create(Materials.get_by_name_first_match(MATERIAL_NAME))
-    apply_scf_kgrid(workflow, scf_kgrid=SCF_KGRID, first_only=True, material=material)
-    unit = next(
-        subworkflow.get_unit_by_name(name="pw_scf")
-        for subworkflow in workflow.subworkflows
-        if subworkflow.get_unit_by_name(name="pw_scf")
-    )
-    kgrid_item = next(item for item in unit.context if item.get("name") == "kgrid")
-    assert kgrid_item["data"]["dimensions"] == SCF_KGRID
-    # KPPRA is per reciprocal atom, and the ratios come from the lattice -- both via `material`.
-    assert kgrid_item["data"]["gridMetricValue"] == 4 * 4 * 1 * material.basis.number_of_atoms
-    assert kgrid_item["data"]["reciprocalVectorRatios"] == [1.0, 1.0, 0.107]
-
-
-@pytest.mark.parametrize("wavefunction,density", [(40, 200), (60, 480)])
-def test_apply_planewave_cutoffs_updates_pw_relax_context(wavefunction, density):
-    workflow = _relax_workflow()
-    apply_planewave_cutoffs(workflow, wavefunction, density, unit_name="pw_relax")
-    unit = workflow.subworkflows[0].get_unit_by_name(name="pw_relax")
-    cutoffs_item = next(item for item in unit.context if item.get("name") == "cutoffs")
-    assert cutoffs_item["data"]["wavefunction"] == float(wavefunction)
-    assert cutoffs_item["data"]["density"] == float(density)
-
-
-SCF_KGRID_QUERY: Dict[str, Any] = {
-    "workflow.subworkflows.units": {
-        "$elemMatch": {"name": "pw_scf", "context": {"$elemMatch": {"name": "kgrid", "data.dimensions": [4, 4, 4]}}}
-    }
-}
-RELAX_KGRID_QUERY: Dict[str, Any] = {
-    "workflow.subworkflows.units": {
-        "$elemMatch": {"name": "pw_relax", "context": {"$elemMatch": {"name": "kgrid", "data.dimensions": [4, 4, 4]}}}
-    }
-}
-
-
-@pytest.mark.parametrize(
-    ("kgrid", "unit_name", "expected_query"),
-    [(None, "pw_relax", {}), ([4, 4, 4], "pw_scf", SCF_KGRID_QUERY), ([4, 4, 4], "pw_relax", RELAX_KGRID_QUERY)],
-)
-def test_get_kgrid_query(kgrid, unit_name, expected_query):
-    assert get_kgrid_query(kgrid, unit_name) == expected_query
 
 
 # The pw_scf unit with a kgrid context, input not rendered yet, and as production job BLmZo5WZfFXKKTb2H stores a job

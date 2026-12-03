@@ -1,4 +1,6 @@
-from mat3ra.esse.models.workflow.unit.io.object_storage import ObjectStorageIoSchema
+from typing import Callable, List, Optional
+
+from ...workflows import Workflow
 
 
 def set_execution_unit_input(unit: dict, template_name: str, content: str) -> None:
@@ -28,27 +30,29 @@ def set_execution_unit_input(unit: dict, template_name: str, content: str) -> No
     raise KeyError(f"No input named '{template_name}' in unit '{unit.get('name')}'. Available: {available}")
 
 
-def to_object_storage_input(cloud_file: dict) -> ObjectStorageIoSchema:
+def patch_unit_input_by_name(
+    workflow: Workflow,
+    unit_names: List[str],
+    patch: Callable[[str], str],
+    input_name: Optional[str] = None,
+) -> Workflow:
     """
-    Converts an upload record into an `object_storage` input item for a workflow IO unit.
+    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content.
 
     Args:
-        cloud_file (dict): A record returned by `client.files.upload` (mat3ra-api-client).
-
-    Returns:
-        ObjectStorageIoSchema: IO unit input item. The runner fetches it into the job's working directory under
-            `basename`, which is what makes the user script's relative paths resolve.
+        workflow: Workflow with subworkflows.
+        unit_names: List of unit names to patch.
+        patch: Takes a template's content and returns the new content.
+        input_name: Optional input file name filter.
     """
-    return ObjectStorageIoSchema.model_validate(
-        {
-            "type": "object_storage",
-            "basename": cloud_file["key"].split("/")[-1],
-            "pathname": "",
-            "objectData": {
-                "NAME": cloud_file["key"],
-                "PROVIDER": cloud_file["provider"],
-                "CONTAINER": cloud_file["bucket"],
-                "REGION": cloud_file["region"],
-            },
-        }
-    )
+    for subworkflow in workflow.subworkflows:
+        for unit_name in unit_names:
+            if not (unit := subworkflow.get_unit_by_name(name=unit_name)):
+                continue
+            for input_item in getattr(unit, "input", []):
+                template = input_item.template
+                if input_name not in (None, template.name):
+                    continue
+                template.set_content(patch(template.content))
+            subworkflow.set_unit(unit)
+    return workflow

@@ -1,7 +1,9 @@
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
+from mat3ra.made.material import Material
 from mat3ra.prode import PropertyName
 
+from ...context.providers import PlanewaveCutoffsContextProvider, PointsGridDataProvider
 from ...workflows import Workflow
 
 
@@ -44,3 +46,91 @@ def get_fermi_energy_flowchart_id(job: dict) -> Optional[str]:
             continue
         return units_with_fermi_energy[-1].get("flowchartId")
     return None
+
+
+def add_context_to_unit_by_name(
+    workflow: Workflow, context: Dict[str, Any], unit_name: str, first_only: bool = False
+) -> Workflow:
+    """
+    Adds a context item to the units named `unit_name`, replacing the unit's item of the same name.
+
+    Args:
+        workflow: Workflow with subworkflows.
+        context: Context item, e.g. the `get_context_item_data()` of a context provider.
+        unit_name: Name of the unit to add the context to.
+        first_only: If True, only the first subworkflow with such a unit is changed.
+    """
+    for subworkflow in workflow.subworkflows:
+        if not (unit := subworkflow.get_unit_by_name(name=unit_name)):
+            continue
+        unit.add_context(context)
+        subworkflow.set_unit(unit)
+        if first_only:
+            break
+    return workflow
+
+
+def apply_kgrid_to_unit_context_by_name(
+    workflow: Workflow,
+    kgrid: Optional[List[int]],
+    unit_name: str,
+    *,
+    material: Optional[Material] = None,
+    first_only: bool = False,
+) -> Workflow:
+    """
+    Adds an edited k-grid context to the units named `unit_name`.
+
+    Args:
+        workflow: Workflow with subworkflows.
+        kgrid: K-grid dimensions, e.g. [4, 4, 1]. If None, the workflow is returned unchanged.
+        unit_name: Name of the unit to add the k-grid context to.
+        material: Material the grid applies to. KPPRA is per reciprocal atom and the reciprocal
+            vector ratios come from the lattice, so both are derived from it.
+        first_only: If True, only the first subworkflow with such a unit is changed.
+    """
+    if kgrid is None:
+        return workflow
+    context = PointsGridDataProvider(material=material, dimensions=kgrid, isEdited=True).get_context_item_data()
+    return add_context_to_unit_by_name(workflow, context, unit_name, first_only)
+
+
+def apply_planewave_cutoffs_to_unit_context_by_name(
+    workflow: Workflow, wavefunction: float, density: float, unit_name: str
+) -> Workflow:
+    """
+    Adds an edited planewave cutoffs context to the units named `unit_name`.
+    """
+    context = PlanewaveCutoffsContextProvider(
+        wavefunction=wavefunction, density=density, isEdited=True
+    ).get_context_item_data()
+    return add_context_to_unit_by_name(workflow, context, unit_name)
+
+
+def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
+    """
+    `jobs.list` condition for jobs whose `unit_name` unit ran on `kgrid` (empty when `kgrid` is None), matched where
+    `apply_kgrid_to_unit_context_by_name` sets it:
+    `workflow.subworkflows[].units[name].context[name="kgrid"].data.dimensions`.
+    A job created without an explicit k-grid has no such context and never matches.
+    """
+    if kgrid is None:
+        return {}
+    kgrid_context = {"$elemMatch": {"name": "kgrid", "data.dimensions": list(kgrid)}}
+    return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
+
+
+def get_unit_of_job(job: Dict[str, Any], unit_name: str) -> Dict[str, Any]:
+    """
+    The first unit named `unit_name` in the job's workflow.
+    """
+    units = [unit for subworkflow in job["workflow"]["subworkflows"] for unit in subworkflow["units"]]
+    return next(unit for unit in units if unit["name"] == unit_name)
+
+
+def get_kgrid_of_job(job: Dict[str, Any], unit_name: str) -> Optional[List[int]]:
+    """
+    K-grid dimensions of the `kgrid` context of the job's `unit_name` unit; None for a job created without one.
+    """
+    kgrid_context = next((item for item in get_unit_of_job(job, unit_name)["context"] if item["name"] == "kgrid"), None)
+    return kgrid_context["data"]["dimensions"] if kgrid_context else None
