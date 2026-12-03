@@ -9,12 +9,14 @@ from mat3ra.wode.tools.workflow import (
     add_context_to_unit_by_name,
     apply_kgrid_to_unit_context_by_name,
     apply_planewave_cutoffs_to_unit_context_by_name,
-    get_kgrid_of_job,
     get_kgrid_query,
+    patch_unit_input_by_name,
     set_assignment_value,
 )
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
+PYTHON_SCRIPT_WORKFLOW = "python_script.json"
+PYTHON_UNIT_NAME = "python"
 SURFACE_ENERGY_WORKFLOW = "surface_energy.json"
 VALENCE_BAND_OFFSET_WORKFLOW = "valence_band_offset.json"
 VASP_TOTAL_ENERGY_WORKFLOW = "total_energy.json"
@@ -100,10 +102,17 @@ def test_get_kgrid_query(kgrid, expected_query):
     assert get_kgrid_query(kgrid, VASP_UNIT_NAME) == expected_query
 
 
-KGRID_CONTEXT: Dict[str, Any] = {"name": "kgrid", "isEdited": True, "data": {"dimensions": [4, 4, 4]}}
-
-
-@pytest.mark.parametrize(("context", "expected_kgrid"), [([KGRID_CONTEXT], [4, 4, 4]), ([], None)])
-def test_get_kgrid_of_job(context, expected_kgrid):
-    unit = {"name": VASP_UNIT_NAME, "context": context}
-    assert get_kgrid_of_job({"workflow": {"subworkflows": [{"units": [unit]}]}}, VASP_UNIT_NAME) == expected_kgrid
+@pytest.mark.parametrize(
+    ("input_name", "expected_patched_input_names"),
+    [(None, ["script.py", "requirements.txt"]), ("requirements.txt", ["requirements.txt"])],
+)
+def test_patch_unit_input_by_name(input_name, expected_patched_input_names):
+    config = WorkflowStandata.filter_by_application("python").get_by_name_first_match(PYTHON_SCRIPT_WORKFLOW)
+    workflow = patch_unit_input_by_name(
+        Workflow.create(config), [PYTHON_UNIT_NAME], lambda content: content + "# patched\n", input_name
+    )
+    unit = workflow.subworkflows[0].get_unit_by_name(name=PYTHON_UNIT_NAME)
+    patched_input_names = [
+        input_item.template.name for input_item in unit.input if input_item.template.content.endswith("# patched\n")
+    ]
+    assert patched_input_names == expected_patched_input_names

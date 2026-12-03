@@ -3,7 +3,7 @@ from typing import Any, Dict
 import pytest
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode import Workflow
-from mat3ra.wode.tools.espresso import get_kgrid_of_job, patch_workflow_qe_input
+from mat3ra.wode.tools.espresso import job_get_kgrid, patch_workflow_qe_input
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
 RELAX_UNIT_NAMES = ["pw_relax"]
@@ -73,5 +73,5 @@ UNIT_WITH_RENDERED_INPUT: Dict[str, Any] = {
     ("unit", "expected_kgrid"),
     [(UNIT_WITH_KGRID_CONTEXT, [4, 4, 4]), (UNIT_WITH_RENDERED_INPUT, [1, 1, 1])],
 )
-def test_get_kgrid_of_job(unit, expected_kgrid):
-    assert get_kgrid_of_job({"workflow": {"subworkflows": [{"units": [unit]}]}}) == expected_kgrid
+def test_job_get_kgrid(unit, expected_kgrid):
+    assert job_get_kgrid({"workflow": {"subworkflows": [{"units": [unit]}]}}) == expected_kgrid

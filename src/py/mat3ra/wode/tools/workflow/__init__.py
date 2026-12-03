@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from mat3ra.made.material import Material
 from mat3ra.prode import PropertyName
@@ -120,17 +120,29 @@ def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any
     return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
 
 
-def get_unit_of_job(job: Dict[str, Any], unit_name: str) -> Dict[str, Any]:
+def patch_unit_input_by_name(
+    workflow: Workflow,
+    unit_names: List[str],
+    patch: Callable[[str], str],
+    input_name: Optional[str] = None,
+) -> Workflow:
     """
-    The first unit named `unit_name` in the job's workflow.
-    """
-    units = [unit for subworkflow in job["workflow"]["subworkflows"] for unit in subworkflow["units"]]
-    return next(unit for unit in units if unit["name"] == unit_name)
+    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content.
 
-
-def get_kgrid_of_job(job: Dict[str, Any], unit_name: str) -> Optional[List[int]]:
+    Args:
+        workflow: Workflow with subworkflows.
+        unit_names: List of unit names to patch.
+        patch: Takes a template's content and returns the new content.
+        input_name: Optional input file name filter.
     """
-    K-grid dimensions of the `kgrid` context of the job's `unit_name` unit; None for a job created without one.
-    """
-    kgrid_context = next((item for item in get_unit_of_job(job, unit_name)["context"] if item["name"] == "kgrid"), None)
-    return kgrid_context["data"]["dimensions"] if kgrid_context else None
+    for subworkflow in workflow.subworkflows:
+        for unit_name in unit_names:
+            if not (unit := subworkflow.get_unit_by_name(name=unit_name)):
+                continue
+            for input_item in getattr(unit, "input", []):
+                template = input_item.template
+                if input_name not in (None, template.name):
+                    continue
+                template.set_content(patch(template.content))
+            subworkflow.set_unit(unit)
+    return workflow

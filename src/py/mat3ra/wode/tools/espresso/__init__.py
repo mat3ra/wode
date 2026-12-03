@@ -5,10 +5,12 @@ from typing import Any, Dict, List, Optional
 from mat3ra.made.material import Material
 
 from ...workflows import Workflow
-from ..unit import patch_unit_input_by_name
-from ..workflow import apply_kgrid_to_unit_context_by_name, apply_planewave_cutoffs_to_unit_context_by_name
-from ..workflow import get_kgrid_of_job as get_kgrid_of_job_from_context
-from ..workflow import get_unit_of_job
+from ..job import job_get_context_item_from_unit_by_name, job_get_unit_by_name
+from ..workflow import (
+    apply_kgrid_to_unit_context_by_name,
+    apply_planewave_cutoffs_to_unit_context_by_name,
+    patch_unit_input_by_name,
+)
 from .helpers import format_fortran_value
 
 PW_SCF_UNIT_NAME = "pw_scf"
@@ -58,30 +60,29 @@ def patch_workflow_qe_input(
     return patch_unit_input_by_name(workflow, unit_names, partial(patch_namelists, parameters=parameters), input_name)
 
 
-def apply_scf_kgrid(
+def apply_kgrid_to_unit_context_pw_scf(
     workflow: Workflow,
-    scf_kgrid=None,
+    kgrid: Optional[List[int]],
     *,
     material: Optional[Material] = None,
-    unit_name: str = PW_SCF_UNIT_NAME,
     first_only: bool = False,
 ) -> Workflow:
     """
-    `apply_kgrid_to_unit_context_by_name` for the `pw_scf` unit by default.
+    `apply_kgrid_to_unit_context_by_name` for the `pw_scf` unit.
     """
-    return apply_kgrid_to_unit_context_by_name(workflow, scf_kgrid, unit_name, material=material, first_only=first_only)
+    return apply_kgrid_to_unit_context_by_name(
+        workflow, kgrid, PW_SCF_UNIT_NAME, material=material, first_only=first_only
+    )
 
 
-def apply_planewave_cutoffs(
-    workflow: Workflow, wavefunction, density, *, unit_name: str = PW_RELAX_UNIT_NAME
-) -> Workflow:
+def apply_planewave_cutoffs_to_unit_context_pw_scf(workflow: Workflow, wavefunction: float, density: float) -> Workflow:
     """
-    `apply_planewave_cutoffs_to_unit_context_by_name` for the `pw_relax` unit by default.
+    `apply_planewave_cutoffs_to_unit_context_by_name` for the `pw_scf` unit.
     """
-    return apply_planewave_cutoffs_to_unit_context_by_name(workflow, wavefunction, density, unit_name)
+    return apply_planewave_cutoffs_to_unit_context_by_name(workflow, wavefunction, density, PW_SCF_UNIT_NAME)
 
 
-def get_kgrid_of_rendered_input(rendered_input: str) -> Optional[List[int]]:
+def input_get_kgrid(rendered_input: str) -> Optional[List[int]]:
     """
     K-grid dimensions of the `K_POINTS automatic` card of a rendered pw.x input; None when it has none.
     """
@@ -89,12 +90,12 @@ def get_kgrid_of_rendered_input(rendered_input: str) -> Optional[List[int]]:
     return [int(dimension) for dimension in match.groups()] if match else None
 
 
-def get_kgrid_of_job(job: Dict[str, Any], unit_name: str = PW_SCF_UNIT_NAME) -> Optional[List[int]]:
+def job_get_kgrid(job: Dict[str, Any], unit_name: str = PW_SCF_UNIT_NAME) -> Optional[List[int]]:
     """
     K-grid dimensions the job's `unit_name` unit ran on: its `kgrid` context, or, for a job created without one, the
     grid the platform rendered into the unit's input, `workflow.subworkflows[].units[name].input[0].rendered`.
     """
-    kgrid = get_kgrid_of_job_from_context(job, unit_name)
-    if kgrid is not None:
-        return kgrid
-    return get_kgrid_of_rendered_input(get_unit_of_job(job, unit_name)["input"][0]["rendered"])
+    kgrid_context = job_get_context_item_from_unit_by_name(job, "kgrid", unit_name)
+    if kgrid_context is not None:
+        return kgrid_context["data"]["dimensions"]
+    return input_get_kgrid(job_get_unit_by_name(job, unit_name)["input"][0]["rendered"])
