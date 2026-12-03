@@ -32,6 +32,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# tracking separately the deps required to use the tools module
+tools = [
+    "mat3ra-prode",
+]
 dev = [
     "pre-commit",
     "black",
@@ -44,6 +48,7 @@ tests = [
     "coverage[toml]>=5.3",
     "pytest",
     "pytest-cov",
+    "mat3ra-wode[tools]",
 ]
 all = [
     "mat3ra-wode[tests]",
