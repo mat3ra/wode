@@ -23,7 +23,7 @@ import { type ComputedEntityMixin, computedEntityMixin } from "@mat3ra/ide/dist/
 import type { Material } from "@mat3ra/made";
 import { type PseudopotentialMethod, Model, ModelFactory } from "@mat3ra/mode";
 import { type MetaPropertyHolder } from "@mat3ra/prode";
-import { ApplicationMethodStandata, ApplicationRegistry, setUnitLinks } from "@mat3ra/standata";
+import { ApplicationRegistry, setUnitLinks } from "@mat3ra/standata";
 import { Utils } from "@mat3ra/utils";
 
 import type { AssignmentContext, ExternalContext } from "./context/providers";
@@ -354,18 +354,6 @@ class Subworkflow<S extends Schema = Schema> extends InMemoryEntity<S> {
             });
     }
 
-    /**
-     * Version of the pseudopotentials the application is tied to, e.g. "5.4" for VASP 5.4.4.
-     * Undefined when the application is not tied to one, e.g. espresso.
-     */
-    private getPseudopotentialVersion() {
-        const { name, version } = this.application;
-        return new ApplicationMethodStandata().getPseudopotentialVersionForApplication({
-            name,
-            version,
-        });
-    }
-
     updateMethodData(materials: Material[], metaProperties: MetaPropertyHolder[]) {
         const method = this.modelInstance.Method as PseudopotentialMethod;
         const { model } = this;
@@ -384,7 +372,7 @@ class Subworkflow<S extends Schema = Schema> extends InMemoryEntity<S> {
 
         const filters = {
             appName,
-            pseudopotentialVersion: this.getPseudopotentialVersion(),
+            appVersion: this.application.version,
             exchangeCorrelation: {
                 approximation: model.subtype,
                 functional: "functional" in model ? model.functional : undefined,
