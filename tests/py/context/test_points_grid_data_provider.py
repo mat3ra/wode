@@ -1,12 +1,13 @@
 import pytest
-from pydantic import ValidationError
 from mat3ra.esse.models.context_providers_directory.points_grid_data_provider import (
     GridMetricType,
     PointsGridDataProviderSchema,
 )
 from mat3ra.made.material import Material
+from mat3ra.standata.materials import Materials
 from mat3ra.wode.context.providers import PointsGridDataProvider
 from mat3ra.wode.context.providers.points_grid_data_provider import DEFAULT_KPPRA
+from pydantic import ValidationError
 
 
 def _material_stub(number_of_atoms, reciprocal_vector_ratios):
@@ -32,6 +33,7 @@ def _material_stub(number_of_atoms, reciprocal_vector_ratios):
         }
     )
 
+
 # Test data constants
 DIMENSIONS_DEFAULT = [1, 1, 1]
 DIMENSIONS_CUSTOM = [1, 2, 3]
@@ -42,9 +44,7 @@ DIVISOR_CUSTOM = 2
 GRID_METRIC_TYPE_DEFAULT = GridMetricType.KPPRA
 NUMBER_OF_ATOMS_DEFAULT = 1
 RATIOS_DEFAULT = [1.0, 1.0, 1.0]
-GRID_METRIC_VALUE_DERIVED = (
-    DIMENSIONS_CUSTOM[0] * DIMENSIONS_CUSTOM[1] * DIMENSIONS_CUSTOM[2] * NUMBER_OF_ATOMS_DEFAULT
-)
+GRID_METRIC_VALUE_DERIVED = DIMENSIONS_CUSTOM[0] * DIMENSIONS_CUSTOM[1] * DIMENSIONS_CUSTOM[2] * NUMBER_OF_ATOMS_DEFAULT
 
 # Expected data structures
 KGRID_DATA = {
@@ -224,3 +224,19 @@ def test_standata_material_drives_derivation():
 
     assert data["gridMetricValue"] == 4 * 4 * 4 * material.basis.number_of_atoms
     assert len(data["reciprocalVectorRatios"]) == 3
+
+
+@pytest.mark.parametrize(
+    "material_name,periodic_dimensions,expected_dimensions",
+    [
+        ("Graphene", (0, 1), [18, 18, 1]),
+        ("Silicon", (0, 1, 2), [12, 12, 12]),
+    ],
+)
+def test_points_grid_data_provider_calculate_dimensions_from_density(
+    material_name, periodic_dimensions, expected_dimensions
+):
+    material = Material.create(Materials.get_by_name_first_match(material_name))
+    provider = PointsGridDataProvider(material=material)
+
+    assert provider.calculate_dimensions_from_density(6, periodic_dimensions) == expected_dimensions

@@ -122,6 +122,26 @@ class PointsGridDataProvider(PointsGridDataProviderSchema, ContextProvider):
     ) -> List[int]:
         raise NotImplementedError
 
+    def calculate_dimensions_from_density(self, density: float, periodic_dimensions: tuple = (0, 1, 2)) -> List[int]:
+        """
+        Returns a k-point grid sized to a reciprocal-space density (points per Å⁻¹) per periodic
+        dimension, 1 elsewhere.
+
+        Args:
+            density (float): Points per Å⁻¹ of reciprocal length (GPAW's k-point density convention).
+            periodic_dimensions (tuple[int]): Lattice dimensions (0, 1, 2) that are periodic.
+
+        Returns:
+            list[int]: Grid dimensions, e.g. [4, 4, 1].
+        """
+        if self.material is None:
+            raise ValueError(self._MATERIAL_REQUIRED)
+        reciprocal_vector_norms = self.material.lattice.reciprocal_vector_norms
+        grid = [1, 1, 1]
+        for dimension in periodic_dimensions:
+            grid[dimension] = max(1, math.ceil(density * 2 * math.pi * reciprocal_vector_norms[dimension]))
+        return grid
+
     def calculate_grid_metric(self, grid_metric_type: GridMetricType, dimensions: List[int]) -> float:
         if grid_metric_type == GridMetricType.KPPRA:
             return math.prod(dimensions) * self.get_number_of_atoms()
