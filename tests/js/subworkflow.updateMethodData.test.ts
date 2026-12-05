@@ -22,17 +22,42 @@ const espressoUltrasoftSiliconPseudopotential = {
     version: "1.0",
 };
 
-function createSubworkflow(applicationName: string) {
+function createVaspSiliconPseudopotential(variant: string, version: string) {
+    return {
+        element: "Si",
+        hash: `${version}-${variant}`,
+        filename: "POTCAR",
+        path: `/export/share/pseudo/si/gga/pbe/vasp/${version}/paw/${variant}/POTCAR`,
+        apps: ["vasp"],
+        exchangeCorrelation: { functional: "pbe", approximation: "gga" },
+        name: "pseudopotential",
+        source: "vasp",
+        type: "paw",
+        version,
+    };
+}
+
+function createMetaPropertyHolder(data: object) {
+    return new MetaPropertyHolder({
+        slug: "pseudopotential",
+        data,
+    } as unknown as ConstructorParameters<typeof MetaPropertyHolder>[0]);
+}
+
+function createSubworkflow(applicationName: string, methodSubtype = "us", build = "") {
     return new Subworkflow({
         _id: `${applicationName}-total-energy`,
         name: "Total Energy",
-        application: new ApplicationRegistry().findApplication({ name: applicationName }),
+        application: {
+            ...new ApplicationRegistry().findApplication({ name: applicationName }),
+            ...(build ? { build } : {}),
+        },
         properties: [],
         model: {
             type: "dft",
             subtype: "gga",
             functional: "pbe",
-            method: { type: "pseudopotential", subtype: "us", data: {} },
+            method: { type: "pseudopotential", subtype: methodSubtype, data: {} },
         },
         units: [],
         schemaVersion: "2022.8.16",
@@ -54,12 +79,7 @@ describe("Subworkflow.updateMethodData", () => {
     });
 
     const material = Material.createDefault();
-    const metaProperties = [
-        new MetaPropertyHolder({
-            slug: "pseudopotential",
-            data: espressoUltrasoftSiliconPseudopotential,
-        } as unknown as ConstructorParameters<typeof MetaPropertyHolder>[0]),
-    ];
+    const metaProperties = [createMetaPropertyHolder(espressoUltrasoftSiliconPseudopotential)];
 
     it("selects a pseudopotential for the application it is shipped for", () => {
         const subworkflow = createSubworkflow("espresso");
@@ -87,5 +107,34 @@ describe("Subworkflow.updateMethodData", () => {
         subworkflow.updateMethodData([material], metaProperties);
 
         expect(getSelectedPseudopotentialPaths(subworkflow)).to.deep.equal([]);
+    });
+
+    describe("VASP", () => {
+        const olderDefault = createVaspSiliconPseudopotential("default", "5.2");
+        const fractional = createVaspSiliconPseudopotential(".25", "5.4");
+        const matchingDefault = createVaspSiliconPseudopotential("default", "5.4");
+        const vaspMetaProperties = [olderDefault, fractional, matchingDefault].map(
+            createMetaPropertyHolder,
+        );
+
+        it("selects the default POTCAR of the version VASP is tied to", () => {
+            const subworkflow = createSubworkflow("vasp", "paw");
+
+            subworkflow.updateMethodData([material], vaspMetaProperties);
+
+            expect(getSelectedPseudopotentialPaths(subworkflow)).to.deep.equal([
+                matchingDefault.path,
+            ]);
+        });
+
+        it("selects the same POTCAR for another build of that version", () => {
+            const subworkflow = createSubworkflow("vasp", "paw", "Intel");
+
+            subworkflow.updateMethodData([material], vaspMetaProperties);
+
+            expect(getSelectedPseudopotentialPaths(subworkflow)).to.deep.equal([
+                matchingDefault.path,
+            ]);
+        });
     });
 });
