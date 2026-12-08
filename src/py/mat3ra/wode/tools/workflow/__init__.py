@@ -1,15 +1,16 @@
 from typing import Any, Callable, Dict, List, Optional
 
 from mat3ra.made.material import Material
-from mat3ra.prode import PropertyName
 
 from ...context.providers import PlanewaveCutoffsContextProvider, PointsGridDataProvider
 from ...workflows import Workflow
+from ..unit import UnitNotFoundError
 
 
-def set_assignment_value(workflow: Workflow, unit_name: str, value: str) -> Workflow:
+def set_assignment_unit_value_by_name(workflow: Workflow, unit_name: str, value: str) -> Workflow:
     """
-    Sets the value of the assignment units named `unit_name` in every subworkflow that has one.
+    Sets the value of the assignment units named `unit_name` in every subworkflow that has one, in place.
+    Returns the same `workflow`.
 
     Args:
         workflow: Workflow with subworkflows.
@@ -29,23 +30,6 @@ def set_assignment_value(workflow: Workflow, unit_name: str, value: str) -> Work
         unit.value = value
         subworkflow.set_unit(unit)
     return workflow
-
-
-def get_fermi_energy_flowchart_id(job: dict) -> Optional[str]:
-    """
-    Find the flowchart ID of the last unit that declares fermi_energy in its results.
-    Mirrors calculateFermiEnergy logic in the web app.
-    """
-    for subworkflow in job.get("workflow", {}).get("subworkflows", []):
-        units_with_fermi_energy = [
-            unit
-            for unit in subworkflow.get("units", [])
-            if any(r.get("name") == PropertyName.scalar.fermi_energy.value for r in unit.get("results", []))
-        ]
-        if not units_with_fermi_energy:
-            continue
-        return units_with_fermi_energy[-1].get("flowchartId")
-    return None
 
 
 def add_context_to_unit_by_name(
@@ -107,7 +91,7 @@ def apply_planewave_cutoffs_to_unit_context_by_name(
     return add_context_to_unit_by_name(workflow, context, unit_name)
 
 
-def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
+def build_job_query_by_kgrid_and_unit_name(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
     """
     `jobs.list` condition for jobs whose `unit_name` unit ran on `kgrid` (empty when `kgrid` is None), matched where
     `apply_kgrid_to_unit_context_by_name` sets it:
@@ -120,29 +104,42 @@ def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any
     return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
 
 
-def patch_unit_input_by_name(
+def patch_unit_input_by_names(
     workflow: Workflow,
     unit_names: List[str],
     patch: Callable[[str], str],
     input_name: Optional[str] = None,
 ) -> Workflow:
     """
-    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content.
+    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content,
+    in place. Returns the same `workflow`.
 
     Args:
         workflow: Workflow with subworkflows.
         unit_names: List of unit names to patch.
         patch: Takes a template's content and returns the new content.
         input_name: Optional input file name filter.
+
+    Raises:
+        UnitNotFoundError: If none of `unit_names` names a unit of any subworkflow, which would otherwise
+            leave the workflow unpatched and run the job with the wrong input. Passing several names and
+            matching only some is normal: a relaxation workflow has `pw_relax` or `pw_vc-relax`, not both.
     """
+    patched_names = set()
     for subworkflow in workflow.subworkflows:
         for unit_name in unit_names:
             if not (unit := subworkflow.get_unit_by_name(name=unit_name)):
                 continue
+            patched_names.add(unit_name)
             for input_item in getattr(unit, "input", []):
                 template = input_item.template
                 if input_name not in (None, template.name):
                     continue
                 template.set_content(patch(template.content))
             subworkflow.set_unit(unit)
+    if not patched_names:
+        available = sorted(
+            {unit.name for subworkflow in workflow.subworkflows for unit in subworkflow.units if unit.name}
+        )
+        raise UnitNotFoundError(f"The workflow has no unit named {unit_names}. Available: {available}")
     return workflow

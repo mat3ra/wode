@@ -1,16 +1,29 @@
 from typing import Any, Dict
 
 import pytest
+from mat3ra.made.material import Material
+from mat3ra.standata.materials import Materials
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode import Workflow
-from mat3ra.wode.tools.espresso import job_get_kgrid, patch_workflow_qe_input
+from mat3ra.wode.tools.espresso import (
+    apply_kgrid_to_unit_context_pw_scf,
+    input_get_kgrid,
+    job_get_kgrid,
+    patch_workflow_espresso_input_by_unit_names,
+)
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
+TOTAL_ENERGY = "total_energy.json"
 RELAX_UNIT_NAMES = ["pw_relax"]
 
 
 def _relax_workflow():
     config = WorkflowStandata.filter_by_application("espresso").get_by_name_first_match(FIXED_CELL_RELAXATION)
+    return Workflow.create(config)
+
+
+def _scf_workflow():
+    config = WorkflowStandata.filter_by_application("espresso").get_by_name_first_match(TOTAL_ENERGY)
     return Workflow.create(config)
 
 
@@ -30,13 +43,13 @@ def _pw_relax_content(workflow):
         ({"FAKESECTION": {"x": 1}}, [], [], "Namelist '&FAKESECTION' not found."),
     ],
 )
-def test_patch_workflow_qe_input(parameters, present, absent, error):
+def test_patch_workflow_espresso_input_by_unit_names(parameters, present, absent, error):
     workflow = _relax_workflow()
     if error:
         with pytest.raises(ValueError, match=error):
-            patch_workflow_qe_input(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
+            patch_workflow_espresso_input_by_unit_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
         return
-    patch_workflow_qe_input(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
+    patch_workflow_espresso_input_by_unit_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
     content = _pw_relax_content(workflow)
     for text in present:
         assert text in content
@@ -75,3 +88,20 @@ UNIT_WITH_RENDERED_INPUT: Dict[str, Any] = {
 )
 def test_job_get_kgrid(unit, expected_kgrid):
     assert job_get_kgrid({"workflow": {"subworkflows": [{"units": [unit]}]}}) == expected_kgrid
+
+
+@pytest.mark.parametrize(
+    ("rendered_input", "expected_kgrid"),
+    [(RENDERED_INPUT, [1, 1, 1]), ("K_POINTS automatic\n4 4 1 0 0 0\n", [4, 4, 1]), ("K_POINTS gamma\n", None)],
+)
+def test_input_get_kgrid(rendered_input, expected_kgrid):
+    assert input_get_kgrid(rendered_input) == expected_kgrid
+
+
+@pytest.mark.parametrize(("kgrid", "expected_dimensions"), [([4, 4, 1], [4, 4, 1]), (None, None)])
+def test_apply_kgrid_to_unit_context_pw_scf(kgrid, expected_dimensions):
+    material = Material.create(Materials.get_by_name_first_match("Graphene"))
+    workflow = apply_kgrid_to_unit_context_pw_scf(_scf_workflow(), kgrid, material=material)
+    unit = workflow.subworkflows[0].get_unit_by_name(name="pw_scf")
+    dimensions = [item["data"]["dimensions"] for item in unit.context if item.get("name") == "kgrid"]
+    assert dimensions == ([expected_dimensions] if expected_dimensions else [])
