@@ -8,7 +8,7 @@ from ...workflows import Workflow
 from ..job import job_get_context_item_from_unit_by_name, job_get_unit_by_name
 from ..workflow import (
     apply_kgrid_to_unit_context_by_name,
-    patch_unit_input_by_unit_names,
+    patch_unit_input_by_names,
 )
 from .helpers import format_fortran_value
 
@@ -60,9 +60,7 @@ def patch_workflow_espresso_input_by_unit_names(
     Example:
         patch_workflow_espresso_input_by_unit_names(workflow, {"system": {"vdw_corr": "d3_grimme"}}, ["pw_relax"])
     """
-    return patch_unit_input_by_unit_names(
-        workflow, unit_names, partial(patch_namelists, parameters=parameters), input_name
-    )
+    return patch_unit_input_by_names(workflow, unit_names, partial(patch_namelists, parameters=parameters), input_name)
 
 
 def apply_kgrid_to_unit_context_pw_scf(

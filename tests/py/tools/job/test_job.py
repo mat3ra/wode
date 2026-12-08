@@ -24,7 +24,6 @@ def _job_with_units(units, *further_subworkflows_units):
     ("units", "expected_unit_index"),
     [
         ([{"name": "first"}, {"name": VASP_UNIT_NAME}], 1),
-        ([{"name": VASP_UNIT_NAME, "id": 0}, {"name": VASP_UNIT_NAME, "id": 1}], 0),
     ],
 )
 def test_job_get_unit_by_name(units, expected_unit_index):

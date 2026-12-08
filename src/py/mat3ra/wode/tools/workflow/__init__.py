@@ -103,7 +103,7 @@ def build_job_query_by_kgrid_and_unit_name(kgrid: Optional[List[int]], unit_name
     return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
 
 
-def patch_unit_input_by_unit_names(
+def patch_unit_input_by_names(
     workflow: Workflow,
     unit_names: List[str],
     patch: Callable[[str], str],
