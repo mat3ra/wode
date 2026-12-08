@@ -17,7 +17,8 @@ def job_get_unit_by_name(job: Dict[str, Any], unit_name: str) -> Dict[str, Any]:
     units = [unit for subworkflow in job["workflow"]["subworkflows"] for unit in subworkflow["units"]]
     unit = next((unit for unit in units if unit["name"] == unit_name), None)
     if unit is None:
-        raise UnitNotFoundError(f"No unit named '{unit_name}' in job '{job.get('_id')}'.")
+        available = [unit["name"] for unit in units]
+        raise UnitNotFoundError(f"No unit named '{unit_name}' in job '{job.get('_id')}'. Available: {available}")
     return unit
 
 
@@ -34,7 +35,7 @@ def job_get_context_item_from_unit_by_name(
     return next((item for item in context if item["name"] == context_item_name), None)
 
 
-def job_get_fermi_energy_flowchart_id(job: dict) -> Optional[str]:
+def job_get_fermi_energy_flowchart_id(job: Dict[str, Any]) -> Optional[str]:
     """
     Flowchart ID of the last unit that declares fermi_energy in its results, in the first subworkflow of the job that
     has such a unit. Mirrors calculateFermiEnergy logic in the web app.

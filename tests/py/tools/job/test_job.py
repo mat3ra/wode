@@ -31,7 +31,7 @@ def test_job_get_unit_by_name(units, expected_unit_index):
 
 
 def test_job_get_unit_by_name_raises_for_a_missing_unit():
-    with pytest.raises(UnitNotFoundError, match="No unit named 'vasp' in job 'job-id'"):
+    with pytest.raises(UnitNotFoundError, match=r"No unit named 'vasp' in job 'job-id'. Available: \['first'\]"):
         job_get_unit_by_name(_job_with_units([{"name": "first"}]), VASP_UNIT_NAME)
 
 
