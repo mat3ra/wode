@@ -2,7 +2,7 @@ class UnitNotFoundError(LookupError):
     """A job's workflow has no unit of the requested name."""
 
 
-def set_execution_unit_input(unit: dict, input_name: str, content: str) -> None:
+def set_unit_input_content_by_name(unit: dict, input_name: str, content: str) -> None:
     """
     Replaces one input file of an execution unit with fixed content.
 
