@@ -8,7 +8,8 @@ from ...workflows import Workflow
 
 def set_assignment_unit_value_by_name(workflow: Workflow, unit_name: str, value: str) -> Workflow:
     """
-    Sets the value of the assignment units named `unit_name` in every subworkflow that has one.
+    Sets the value of the assignment units named `unit_name` in every subworkflow that has one, in place.
+    Returns the same `workflow`.
 
     Args:
         workflow: Workflow with subworkflows.
@@ -89,7 +90,7 @@ def apply_planewave_cutoffs_to_unit_context_by_name(
     return add_context_to_unit_by_name(workflow, context, unit_name)
 
 
-def build_job_query_by_kgrid_and_unit(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
+def build_job_query_by_kgrid_and_unit_name(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
     """
     `jobs.list` condition for jobs whose `unit_name` unit ran on `kgrid` (empty when `kgrid` is None), matched where
     `apply_kgrid_to_unit_context_by_name` sets it:
@@ -102,14 +103,16 @@ def build_job_query_by_kgrid_and_unit(kgrid: Optional[List[int]], unit_name: str
     return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
 
 
-def patch_unit_input_by_names(
+def patch_unit_input_by_unit_names(
     workflow: Workflow,
     unit_names: List[str],
     patch: Callable[[str], str],
     input_name: Optional[str] = None,
 ) -> Workflow:
     """
-    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content.
+    Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content,
+    in place. Returns the same `workflow`. A name in `unit_names` that no subworkflow has is skipped without error, so
+    a misspelled name leaves the workflow unpatched.
 
     Args:
         workflow: Workflow with subworkflows.

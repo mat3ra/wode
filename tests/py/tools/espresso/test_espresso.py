@@ -9,7 +9,7 @@ from mat3ra.wode.tools.espresso import (
     apply_kgrid_to_unit_context_pw_scf,
     input_get_kgrid,
     job_get_kgrid,
-    patch_workflow_espresso_input_by_names,
+    patch_workflow_espresso_input_by_unit_names,
 )
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
@@ -43,13 +43,13 @@ def _pw_relax_content(workflow):
         ({"FAKESECTION": {"x": 1}}, [], [], "Namelist '&FAKESECTION' not found."),
     ],
 )
-def test_patch_workflow_espresso_input_by_names(parameters, present, absent, error):
+def test_patch_workflow_espresso_input_by_unit_names(parameters, present, absent, error):
     workflow = _relax_workflow()
     if error:
         with pytest.raises(ValueError, match=error):
-            patch_workflow_espresso_input_by_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
+            patch_workflow_espresso_input_by_unit_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
         return
-    patch_workflow_espresso_input_by_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
+    patch_workflow_espresso_input_by_unit_names(workflow, parameters, unit_names=RELAX_UNIT_NAMES)
     content = _pw_relax_content(workflow)
     for text in present:
         assert text in content

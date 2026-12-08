@@ -2,9 +2,7 @@ from typing import Any, Dict, Optional
 
 from mat3ra.prode import PropertyName
 
-
-class UnitNotFoundError(Exception):
-    """A job's workflow has no unit of the requested name."""
+from ..unit import UnitNotFoundError
 
 
 def job_get_unit_by_name(job: Dict[str, Any], unit_name: str) -> Dict[str, Any]:
@@ -18,7 +16,7 @@ def job_get_unit_by_name(job: Dict[str, Any], unit_name: str) -> Dict[str, Any]:
     unit = next((unit for unit in units if unit["name"] == unit_name), None)
     if unit is None:
         available = [unit["name"] for unit in units]
-        raise UnitNotFoundError(f"No unit named '{unit_name}' in job '{job.get('_id')}'. Available: {available}")
+        raise UnitNotFoundError(f"No unit named '{unit_name}' in job '{job['_id']}'. Available: {available}")
     return unit
 
 
@@ -38,13 +36,9 @@ def job_get_context_item_from_unit_by_name(
 def job_get_fermi_energy_flowchart_id(job: Dict[str, Any]) -> Optional[str]:
     """
     Flowchart ID of the last unit that declares fermi_energy in its results, in the first subworkflow of the job that
-    has such a unit. Mirrors calculateFermiEnergy logic in the web app.
-
-    Returns:
-        The unit's `flowchartId`; None when no unit of the job declares fermi_energy.
-        Does not raise: a job without a workflow, subworkflows or units yields None.
+    has such a unit; None when no unit declares it. Mirrors calculateFermiEnergy logic in the web app.
     """
-    for subworkflow in job.get("workflow", {}).get("subworkflows", []):
+    for subworkflow in job["workflow"]["subworkflows"]:
         units_with_fermi_energy = [
             unit
             for unit in subworkflow.get("units", [])

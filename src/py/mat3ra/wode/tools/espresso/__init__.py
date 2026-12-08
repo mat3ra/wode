@@ -6,7 +6,10 @@ from mat3ra.made.material import Material
 
 from ...workflows import Workflow
 from ..job import job_get_context_item_from_unit_by_name, job_get_unit_by_name
-from ..workflow import apply_kgrid_to_unit_context_by_name, patch_unit_input_by_names
+from ..workflow import (
+    apply_kgrid_to_unit_context_by_name,
+    patch_unit_input_by_unit_names,
+)
 from .helpers import format_fortran_value
 
 PW_SCF_UNIT_NAME = "pw_scf"
@@ -34,14 +37,16 @@ def patch_namelists(content: str, parameters: Dict[str, Dict[str, object]]) -> s
     return content
 
 
-def patch_workflow_espresso_input_by_names(
+def patch_workflow_espresso_input_by_unit_names(
     workflow: Workflow,
     parameters: Dict[str, Dict[str, object]],
     unit_names: List[str],
     input_name: Optional[str] = None,
 ) -> Workflow:
     """
-    Patch pw.x inputs across workflow subworkflows for named units.
+    Patches the pw.x inputs of the units named in `unit_names` across workflow subworkflows, in place. Returns the
+    same `workflow`. A name in `unit_names` that no subworkflow has is skipped without error, so a misspelled name
+    leaves the workflow unpatched.
 
     Args:
         workflow: Workflow with subworkflows.
@@ -53,9 +58,11 @@ def patch_workflow_espresso_input_by_names(
         ValueError: If an input has no namelist of a section.
 
     Example:
-        patch_workflow_espresso_input_by_names(workflow, {"system": {"vdw_corr": "d3_grimme"}}, ["pw_relax"])
+        patch_workflow_espresso_input_by_unit_names(workflow, {"system": {"vdw_corr": "d3_grimme"}}, ["pw_relax"])
     """
-    return patch_unit_input_by_names(workflow, unit_names, partial(patch_namelists, parameters=parameters), input_name)
+    return patch_unit_input_by_unit_names(
+        workflow, unit_names, partial(patch_namelists, parameters=parameters), input_name
+    )
 
 
 def apply_kgrid_to_unit_context_pw_scf(
@@ -87,7 +94,8 @@ def job_get_kgrid(job: Dict[str, Any], unit_name: str = PW_SCF_UNIT_NAME) -> Opt
     grid the platform rendered into the unit's input, `workflow.subworkflows[].units[name].input[0].rendered`.
 
     Raises:
-        UnitNotFoundError: If the job's workflow has no unit of that name.
+        mat3ra.wode.tools.unit.UnitNotFoundError: If the job's workflow has no unit of that name.
+        KeyError: If the job has no `kgrid` context and the unit has no rendered input.
     """
     kgrid_context = job_get_context_item_from_unit_by_name(job, "kgrid", unit_name)
     if kgrid_context is not None:

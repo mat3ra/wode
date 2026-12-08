@@ -9,8 +9,8 @@ from mat3ra.wode.tools.workflow import (
     add_context_to_unit_by_name,
     apply_kgrid_to_unit_context_by_name,
     apply_planewave_cutoffs_to_unit_context_by_name,
-    build_job_query_by_kgrid_and_unit,
-    patch_unit_input_by_names,
+    build_job_query_by_kgrid_and_unit_name,
+    patch_unit_input_by_unit_names,
     set_assignment_unit_value_by_name,
 )
 
@@ -98,17 +98,17 @@ VASP_KGRID_QUERY: Dict[str, Any] = {
 
 
 @pytest.mark.parametrize(("kgrid", "expected_query"), [(None, {}), ([4, 4, 4], VASP_KGRID_QUERY)])
-def test_build_job_query_by_kgrid_and_unit(kgrid, expected_query):
-    assert build_job_query_by_kgrid_and_unit(kgrid, VASP_UNIT_NAME) == expected_query
+def test_build_job_query_by_kgrid_and_unit_name(kgrid, expected_query):
+    assert build_job_query_by_kgrid_and_unit_name(kgrid, VASP_UNIT_NAME) == expected_query
 
 
 @pytest.mark.parametrize(
     ("input_name", "expected_patched_input_names"),
     [(None, ["script.py", "requirements.txt"]), ("requirements.txt", ["requirements.txt"])],
 )
-def test_patch_unit_input_by_names(input_name, expected_patched_input_names):
+def test_patch_unit_input_by_unit_names(input_name, expected_patched_input_names):
     config = WorkflowStandata.filter_by_application("python").get_by_name_first_match(PYTHON_SCRIPT_WORKFLOW)
-    workflow = patch_unit_input_by_names(
+    workflow = patch_unit_input_by_unit_names(
         Workflow.create(config), [PYTHON_UNIT_NAME], lambda content: content + "# patched\n", input_name
     )
     unit = workflow.subworkflows[0].get_unit_by_name(name=PYTHON_UNIT_NAME)
