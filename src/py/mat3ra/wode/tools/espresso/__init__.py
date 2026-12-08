@@ -45,8 +45,7 @@ def patch_workflow_espresso_input_by_unit_names(
 ) -> Workflow:
     """
     Patches the pw.x inputs of the units named in `unit_names` across workflow subworkflows, in place. Returns the
-    same `workflow`. A name in `unit_names` that no subworkflow has is skipped without error, so a misspelled name
-    leaves the workflow unpatched.
+    same `workflow`.
 
     Args:
         workflow: Workflow with subworkflows.
@@ -56,6 +55,7 @@ def patch_workflow_espresso_input_by_unit_names(
 
     Raises:
         ValueError: If an input has no namelist of a section.
+        UnitNotFoundError: If none of `unit_names` names a unit of any subworkflow.
 
     Example:
         patch_workflow_espresso_input_by_unit_names(workflow, {"system": {"vdw_corr": "d3_grimme"}}, ["pw_relax"])

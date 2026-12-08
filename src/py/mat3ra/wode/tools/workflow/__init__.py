@@ -4,6 +4,7 @@ from mat3ra.made.material import Material
 
 from ...context.providers import PlanewaveCutoffsContextProvider, PointsGridDataProvider
 from ...workflows import Workflow
+from ..unit import UnitNotFoundError
 
 
 def set_assignment_unit_value_by_name(workflow: Workflow, unit_name: str, value: str) -> Workflow:
@@ -111,23 +112,34 @@ def patch_unit_input_by_names(
 ) -> Workflow:
     """
     Replaces the input templates of the units named in `unit_names`, across subworkflows, with `patch` of their content,
-    in place. Returns the same `workflow`. A name in `unit_names` that no subworkflow has is skipped without error, so
-    a misspelled name leaves the workflow unpatched.
+    in place. Returns the same `workflow`.
 
     Args:
         workflow: Workflow with subworkflows.
         unit_names: List of unit names to patch.
         patch: Takes a template's content and returns the new content.
         input_name: Optional input file name filter.
+
+    Raises:
+        UnitNotFoundError: If none of `unit_names` names a unit of any subworkflow, which would otherwise
+            leave the workflow unpatched and run the job with the wrong input. Passing several names and
+            matching only some is normal: a relaxation workflow has `pw_relax` or `pw_vc-relax`, not both.
     """
+    patched_names = set()
     for subworkflow in workflow.subworkflows:
         for unit_name in unit_names:
             if not (unit := subworkflow.get_unit_by_name(name=unit_name)):
                 continue
+            patched_names.add(unit_name)
             for input_item in getattr(unit, "input", []):
                 template = input_item.template
                 if input_name not in (None, template.name):
                     continue
                 template.set_content(patch(template.content))
             subworkflow.set_unit(unit)
+    if not patched_names:
+        available = sorted(
+            {unit.name for subworkflow in workflow.subworkflows for unit in subworkflow.units if unit.name}
+        )
+        raise UnitNotFoundError(f"The workflow has no unit named {unit_names}. Available: {available}")
     return workflow

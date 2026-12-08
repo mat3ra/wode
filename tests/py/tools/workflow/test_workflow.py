@@ -5,6 +5,7 @@ from mat3ra.made.material import Material
 from mat3ra.standata.materials import Materials
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode import Workflow
+from mat3ra.wode.tools.unit import UnitNotFoundError
 from mat3ra.wode.tools.workflow import (
     add_context_to_unit_by_name,
     apply_kgrid_to_unit_context_by_name,
@@ -116,3 +117,18 @@ def test_patch_unit_input_by_names(input_name, expected_patched_input_names):
         input_item.template.name for input_item in unit.input if input_item.template.content.endswith("# patched\n")
     ]
     assert patched_input_names == expected_patched_input_names
+
+
+def test_patch_unit_input_by_names_raises_for_a_name_no_subworkflow_has():
+    config = WorkflowStandata.filter_by_application("python").get_by_name_first_match(PYTHON_SCRIPT_WORKFLOW)
+    with pytest.raises(UnitNotFoundError, match="no unit named"):
+        patch_unit_input_by_names(Workflow.create(config), ["pyton"], lambda content: content + "# patched\n")
+
+
+def test_patch_unit_input_by_names_patches_the_name_the_workflow_has():
+    config = WorkflowStandata.filter_by_application("python").get_by_name_first_match(PYTHON_SCRIPT_WORKFLOW)
+    workflow = patch_unit_input_by_names(
+        Workflow.create(config), ["pyton", PYTHON_UNIT_NAME], lambda content: content + "# patched\n"
+    )
+    unit = workflow.subworkflows[0].get_unit_by_name(name=PYTHON_UNIT_NAME)
+    assert all(input_item.template.content.endswith("# patched\n") for input_item in unit.input)
