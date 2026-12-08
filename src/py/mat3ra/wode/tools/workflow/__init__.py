@@ -1,13 +1,12 @@
 from typing import Any, Callable, Dict, List, Optional
 
 from mat3ra.made.material import Material
-from mat3ra.prode import PropertyName
 
 from ...context.providers import PlanewaveCutoffsContextProvider, PointsGridDataProvider
 from ...workflows import Workflow
 
 
-def set_assignment_value(workflow: Workflow, unit_name: str, value: str) -> Workflow:
+def set_assignment_unit_value_by_name(workflow: Workflow, unit_name: str, value: str) -> Workflow:
     """
     Sets the value of the assignment units named `unit_name` in every subworkflow that has one.
 
@@ -29,23 +28,6 @@ def set_assignment_value(workflow: Workflow, unit_name: str, value: str) -> Work
         unit.value = value
         subworkflow.set_unit(unit)
     return workflow
-
-
-def get_fermi_energy_flowchart_id(job: dict) -> Optional[str]:
-    """
-    Find the flowchart ID of the last unit that declares fermi_energy in its results.
-    Mirrors calculateFermiEnergy logic in the web app.
-    """
-    for subworkflow in job.get("workflow", {}).get("subworkflows", []):
-        units_with_fermi_energy = [
-            unit
-            for unit in subworkflow.get("units", [])
-            if any(r.get("name") == PropertyName.scalar.fermi_energy.value for r in unit.get("results", []))
-        ]
-        if not units_with_fermi_energy:
-            continue
-        return units_with_fermi_energy[-1].get("flowchartId")
-    return None
 
 
 def add_context_to_unit_by_name(
@@ -107,7 +89,7 @@ def apply_planewave_cutoffs_to_unit_context_by_name(
     return add_context_to_unit_by_name(workflow, context, unit_name)
 
 
-def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
+def build_job_query_by_kgrid_and_unit(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any]:
     """
     `jobs.list` condition for jobs whose `unit_name` unit ran on `kgrid` (empty when `kgrid` is None), matched where
     `apply_kgrid_to_unit_context_by_name` sets it:
@@ -120,7 +102,7 @@ def get_kgrid_query(kgrid: Optional[List[int]], unit_name: str) -> Dict[str, Any
     return {"workflow.subworkflows.units": {"$elemMatch": {"name": unit_name, "context": kgrid_context}}}
 
 
-def patch_unit_input_by_name(
+def patch_unit_input_by_names(
     workflow: Workflow,
     unit_names: List[str],
     patch: Callable[[str], str],

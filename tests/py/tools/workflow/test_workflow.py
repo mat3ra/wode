@@ -9,9 +9,9 @@ from mat3ra.wode.tools.workflow import (
     add_context_to_unit_by_name,
     apply_kgrid_to_unit_context_by_name,
     apply_planewave_cutoffs_to_unit_context_by_name,
-    get_kgrid_query,
-    patch_unit_input_by_name,
-    set_assignment_value,
+    build_job_query_by_kgrid_and_unit,
+    patch_unit_input_by_names,
+    set_assignment_unit_value_by_name,
 )
 
 FIXED_CELL_RELAXATION = "fixed_cell_relaxation.json"
@@ -45,9 +45,9 @@ def _context_item(unit, name):
     return next(item for item in unit.context if item.get("name") == name)
 
 
-def test_set_assignment_value_sets_every_unit_of_that_name():
+def test_set_assignment_unit_value_by_name_sets_every_unit_of_that_name():
     config = WorkflowStandata.filter_by_application("espresso").get_by_name_first_match(SURFACE_ENERGY_WORKFLOW)
-    workflow = set_assignment_value(Workflow.create(config), "assign-bulk-id", "'bulk-1'")
+    workflow = set_assignment_unit_value_by_name(Workflow.create(config), "assign-bulk-id", "'bulk-1'")
     units = [
         subworkflow.get_unit_by_name(name="assign-bulk-id")
         for subworkflow in workflow.subworkflows
@@ -57,9 +57,9 @@ def test_set_assignment_value_sets_every_unit_of_that_name():
     assert all(unit.value == "'bulk-1'" for unit in units)
 
 
-def test_set_assignment_value_raises_for_an_unknown_unit():
+def test_set_assignment_unit_value_by_name_raises_for_an_unknown_unit():
     with pytest.raises(ValueError, match="no 'assign-nothing' unit"):
-        set_assignment_value(_relax_workflow(), "assign-nothing", "1")
+        set_assignment_unit_value_by_name(_relax_workflow(), "assign-nothing", "1")
 
 
 # The valence band offset workflow has an "average ESP" unit in three of its subworkflows.
@@ -98,17 +98,17 @@ VASP_KGRID_QUERY: Dict[str, Any] = {
 
 
 @pytest.mark.parametrize(("kgrid", "expected_query"), [(None, {}), ([4, 4, 4], VASP_KGRID_QUERY)])
-def test_get_kgrid_query(kgrid, expected_query):
-    assert get_kgrid_query(kgrid, VASP_UNIT_NAME) == expected_query
+def test_build_job_query_by_kgrid_and_unit(kgrid, expected_query):
+    assert build_job_query_by_kgrid_and_unit(kgrid, VASP_UNIT_NAME) == expected_query
 
 
 @pytest.mark.parametrize(
     ("input_name", "expected_patched_input_names"),
     [(None, ["script.py", "requirements.txt"]), ("requirements.txt", ["requirements.txt"])],
 )
-def test_patch_unit_input_by_name(input_name, expected_patched_input_names):
+def test_patch_unit_input_by_names(input_name, expected_patched_input_names):
     config = WorkflowStandata.filter_by_application("python").get_by_name_first_match(PYTHON_SCRIPT_WORKFLOW)
-    workflow = patch_unit_input_by_name(
+    workflow = patch_unit_input_by_names(
         Workflow.create(config), [PYTHON_UNIT_NAME], lambda content: content + "# patched\n", input_name
     )
     unit = workflow.subworkflows[0].get_unit_by_name(name=PYTHON_UNIT_NAME)
