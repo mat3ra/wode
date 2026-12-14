@@ -1,0 +1,108 @@
+[project]
+name = "mat3ra-wode"
+dynamic = ["version"]
+description = "WOrkflow DEfinitions"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE.md" }
+authors = [
+    { name = "Exabyte Inc.", email = "info@mat3ra.com" }
+]
+classifiers = [
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Development Status :: 3 - Alpha",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "numpy",
+    "mat3ra-code",
+    "mat3ra-utils[extra]>=2026.10.22.post0",
+    "mat3ra-esse",
+    "mat3ra-mode",
+    "mat3ra-ade",
+    "mat3ra-made>=2026.11.30.post0",
+    "mat3ra-periodic-table",
+    "scipy",
+    "mat3ra-standata>=2026.10.22.post1",
+]
+
+[project.optional-dependencies]
+# tracking separately the deps required to use the tools module
+tools = [
+    "mat3ra-prode",
+]
+dev = [
+    "pre-commit",
+    "black",
+    "ruff",
+    "isort",
+    "mypy",
+    "pip-tools",
+]
+tests = [
+    "coverage[toml]>=5.3",
+    "pytest",
+    "pytest-cov",
+    "mat3ra-wode[tools]",
+]
+all = [
+    "mat3ra-wode[tests]",
+    "mat3ra-wode[dev]",
+]
+
+[build-system]
+requires = [
+    "setuptools>=42",
+    "setuptools-scm[toml]>=3.4"
+]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools_scm]
+git_describe_command = "git describe --tags --long --match [v0-9]*"
+
+[tool.setuptools.packages.find]
+where = ["src/py"]
+
+[tool.black]
+line-length = 120
+target-version = ['py310']
+extend-exclude = '''
+(
+    tests\/fixtures*,
+    examples\/.*\/.*\.py
+  | other\/.*\/.*\.(py|ipynb)
+  | dist\/.*
+)
+'''
+
+[tool.ruff]
+extend-exclude = [
+    "src/js",
+    "tests/fixtures",
+    "dist"
+]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.isort]
+profile = "black"
+multi_line_output = 3
+include_trailing_comma = true
+extend_skip_glob = ["dist/*"]
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "src/py",
+    "tests/py",
+]
+testpaths = [
+    "tests/py"
+]

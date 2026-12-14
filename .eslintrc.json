@@ -1,10 +1,9 @@
 {
     "extends": [
-        "@exabyte-io/eslint-config"
+        "@mat3ra/eslint-config"
     ],
     "ignorePatterns": [
-        "dist/",
-        "src/workflows/workflows.js"
+        "dist/"
     ],
     "settings": {
         "import/resolver": {
