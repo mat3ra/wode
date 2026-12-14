@@ -3,6 +3,7 @@ import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface
 import type {
     BaseMethod,
     InputContextItemSchema,
+    PseudopotentialFile,
     QEPwxContextProviderSchema,
 } from "@mat3ra/esse/dist/js/types";
 import type { AtomicElementValue } from "@mat3ra/made/dist/js/basis/elements";
@@ -27,9 +28,15 @@ import JSONSchemaDataProvider, {
     type JinjaExternalContext,
 } from "../../base/JSONSchemaDataProvider";
 
+export type MethodDataPseudopotential = {
+    element: AtomicElementValue;
+    filename?: string;
+    path?: string;
+} & Partial<Pick<NonNullable<PseudopotentialFile["data"]>, "type" | "cutoffs">>;
+
 // TODO: create a task to define correct type for MethodData
 type MethodData = BaseMethod["data"] & {
-    pseudo?: { element: AtomicElementValue; filename?: string; path?: string }[];
+    pseudo?: MethodDataPseudopotential[];
 };
 
 export type MethodDataExternalContext = {
