@@ -181,19 +181,24 @@ describe("Subworkflow", () => {
             );
         });
         const workflows = new WorkflowStandata().getAll() as unknown as WorkflowSchema[];
-        const renderSemiconductorInputs = (materials: OrderedMaterial[]) => {
+        const renderInputs = (subworkflowName: string, materials: OrderedMaterial[]) => {
             const workflow = new Workflow(
                 assertNotNull(workflows.find((w) => w.name === "Schottky Barrier Height")),
             );
             workflow.render({ material: materials[0], materials, jobHasParent: false });
-            // "BS + Avg ESP (Semiconductor)" sets MATERIAL_INDEX to "1"
-            return workflow.subworkflowInstances[2].unitsInstances.map((unit) =>
+            const subworkflow = assertNotNull(
+                workflow.subworkflowInstances.find((s) => s.name === subworkflowName),
+            );
+            return subworkflow.unitsInstances.map((unit) =>
                 unit instanceof ExecutionUnit ? unit.input.map((input) => input.rendered) : [],
             );
         };
 
-        expect(renderSemiconductorInputs([graphite, silicon])).to.deep.equal(
-            renderSemiconductorInputs([silicon, silicon]),
+        expect(renderInputs("BS + Avg ESP (Semiconductor)", [graphite, silicon])).to.deep.equal(
+            renderInputs("BS + Avg ESP (Semiconductor)", [silicon, silicon]),
+        );
+        expect(renderInputs("Avg ESP (Interface)", [graphite, silicon])).to.deep.equal(
+            renderInputs("Avg ESP (Interface)", [graphite, graphite]),
         );
     });
 });
