@@ -201,6 +201,8 @@ class Subworkflow<S extends Schema = Schema> extends InMemoryEntity<S> {
 
         return {
             ...context,
+            material:
+                context.materials[Number(subworkflowContext.MATERIAL_INDEX)] ?? context.material,
             application: this.applicationInstance.toJSON(),
             methodData: this.model.method.data,
             subworkflowContext,

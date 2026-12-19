@@ -9,8 +9,9 @@ import {
 } from "@mat3ra/code/dist/js/entity/set/ordered/OrderedInMemoryEntityInSetMixin";
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import esseSchemas from "@mat3ra/esse/dist/js/schemas.json";
+import type { MaterialSchema } from "@mat3ra/esse/dist/js/types";
 import { Material } from "@mat3ra/made";
-import { ApplicationRegistry, WorkflowStandata } from "@mat3ra/standata";
+import { ApplicationRegistry, MaterialStandata, WorkflowStandata } from "@mat3ra/standata";
 import StandataDriver from "@mat3ra/standata/dist/js/StandataDriver";
 import { expect } from "chai";
 import type { JSONSchema7 } from "json-schema";
@@ -20,6 +21,7 @@ import { UnitType } from "../../src/js/enums";
 import { AssignmentUnit, ConditionUnit, ExecutionUnit } from "../../src/js/units";
 import type { WorkflowRenderContext } from "../../src/js/Workflow";
 import type { WorkflowSchema } from "../../src/js/workflows/types";
+import { assertNotNull } from "./assertNotNull";
 
 interface OrderedMaterial extends OrderedInMemoryEntityInSet, InMemoryEntityInSet {}
 
@@ -169,5 +171,29 @@ describe("Subworkflow", () => {
         );
 
         expect(subworkflow.toJSON().units[0]).to.have.nested.property("application.build", "Intel");
+    });
+
+    it("renders the units of a MATERIAL_INDEX subworkflow for the material at that index", () => {
+        const [graphite, silicon] = ["C, Graphite", "Si, Silicon, FCC"].map((name) => {
+            const materials = new MaterialStandata().getAll() as MaterialSchema[];
+            return new OrderedMaterial(
+                assertNotNull(materials.find((m) => m.name?.startsWith(name))),
+            );
+        });
+        const workflows = new WorkflowStandata().getAll() as unknown as WorkflowSchema[];
+        const renderSemiconductorInputs = (materials: OrderedMaterial[]) => {
+            const workflow = new Workflow(
+                assertNotNull(workflows.find((w) => w.name === "Schottky Barrier Height")),
+            );
+            workflow.render({ material: materials[0], materials, jobHasParent: false });
+            // "BS + Avg ESP (Semiconductor)" sets MATERIAL_INDEX to "1"
+            return workflow.subworkflowInstances[2].unitsInstances.map((unit) =>
+                unit instanceof ExecutionUnit ? unit.input.map((input) => input.rendered) : [],
+            );
+        };
+
+        expect(renderSemiconductorInputs([graphite, silicon])).to.deep.equal(
+            renderSemiconductorInputs([silicon, silicon]),
+        );
     });
 });
