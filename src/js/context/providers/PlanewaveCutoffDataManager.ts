@@ -1,5 +1,6 @@
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type { CutoffsContextItemSchema } from "@mat3ra/esse/dist/js/types";
+import { PseudopotentialMetaProperty } from "@mat3ra/prode";
 import type { JSONSchema7 } from "json-schema";
 
 import applicationContextMixin, {
@@ -22,9 +23,8 @@ type PlanewaveExternalContext = BaseExternalContext &
     ApplicationExternalContext &
     MethodDataExternalContext;
 
-type CutoffEntity = "wavefunction" | "density";
-type AccuracyLevel = "standard" | "high" | "low";
 type Cutoffs = { wavefunction?: number; density?: number };
+type PseudopotentialConfig = ConstructorParameters<typeof PseudopotentialMetaProperty>[0];
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 interface PlanewaveCutoffDataManager extends ApplicationContextMixin {}
@@ -47,52 +47,21 @@ const defaultData = {
 };
 
 /**
- * Density cutoff as a multiple of the wavefunction cutoff, used when a pseudopotential suggests
- * no density cutoff: ultrasoft pseudopotentials need a harder augmentation charge.
- */
-const ULTRASOFT_DENSITY_TO_WAVEFUNCTION_RATIO = 8;
-const DEFAULT_DENSITY_TO_WAVEFUNCTION_RATIO = 4;
-
-/**
- * Cutoff a pseudopotential suggests for one plane-wave expansion at an accuracy level, in Ry;
- * 0 when it suggests none.
- */
-function getSuggestedCutoff(
-    pseudopotential: MethodDataPseudopotential,
-    cutoffEntity: CutoffEntity,
-    accuracyLevel: AccuracyLevel = "standard",
-): number {
-    const cutoffs = pseudopotential.cutoffs?.[cutoffEntity] || [];
-    return cutoffs.find((cutoff) => cutoff.accuracy_level === accuracyLevel)?.value ?? 0;
-}
-
-/**
- * Suggested density cutoff of a pseudopotential, derived from its wavefunction cutoff when the
- * pseudopotential suggests no density cutoff.
- */
-function getSuggestedDensityCutoff(pseudopotential: MethodDataPseudopotential): number {
-    const densityCutoff = getSuggestedCutoff(pseudopotential, "density");
-    if (densityCutoff > 0) {
-        return densityCutoff;
-    }
-    const ratio =
-        pseudopotential.type === "us"
-            ? ULTRASOFT_DENSITY_TO_WAVEFUNCTION_RATIO
-            : DEFAULT_DENSITY_TO_WAVEFUNCTION_RATIO;
-    return getSuggestedCutoff(pseudopotential, "wavefunction") * ratio;
-}
-
-/**
  * Cutoffs one element needs: those its pseudopotential suggests, or the fallback (the
  * application defaults) when it suggests none; 0 for an expansion the fallback leaves unset.
+ * Method data items are pseudopotential file data items (see `PseudopotentialMethod.pseudo` in
+ * `@mat3ra/mode`); `MethodDataPseudopotential` types only the fields the input providers read.
  */
 function getElementCutoffs(
-    pseudopotential: MethodDataPseudopotential,
+    methodDataPseudopotential: MethodDataPseudopotential,
     fallbackCutoffs: Cutoffs,
 ): Required<Cutoffs> {
-    const wavefunction = getSuggestedCutoff(pseudopotential, "wavefunction");
+    const pseudopotential = new PseudopotentialMetaProperty(
+        methodDataPseudopotential as PseudopotentialConfig,
+    );
+    const wavefunction = pseudopotential.getSuggestedCutoff("wavefunction");
     if (wavefunction > 0) {
-        return { wavefunction, density: getSuggestedDensityCutoff(pseudopotential) };
+        return { wavefunction, density: pseudopotential.getSuggestedDensityCutoff() };
     }
     return {
         wavefunction: fallbackCutoffs.wavefunction ?? 0,

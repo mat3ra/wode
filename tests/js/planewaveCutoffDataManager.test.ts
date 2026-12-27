@@ -1,6 +1,6 @@
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import esseSchemas from "@mat3ra/esse/dist/js/schemas.json";
-import type { ApplicationSchema } from "@mat3ra/esse/dist/js/types";
+import type { ApplicationSchema, FileDataItem } from "@mat3ra/esse/dist/js/types";
 import { expect } from "chai";
 import type { JSONSchema7 } from "json-schema";
 
@@ -11,16 +11,20 @@ import PlanewaveCutoffDataManager, {
 
 const espresso = { name: "espresso" } as ApplicationSchema;
 
+/** Method data item with the stored fields the suggested cutoffs are read from. */
+type PseudopotentialItem = MethodDataPseudopotential &
+    Partial<Pick<FileDataItem, "type" | "cutoffs">>;
+
 /**
  * Pseudopotential with suggested cutoffs at the standard accuracy level, as the pseudos tree
  * metadata stores them (values in Ry).
  */
 function createPseudopotential(
     element: MethodDataPseudopotential["element"],
-    type: MethodDataPseudopotential["type"],
+    type: PseudopotentialItem["type"],
     wavefunction?: number,
     density?: number,
-): MethodDataPseudopotential {
+): PseudopotentialItem {
     const toLevels = (value?: number) =>
         value === undefined
             ? undefined
@@ -32,7 +36,7 @@ function createPseudopotential(
     };
 }
 
-function createProvider(pseudo: MethodDataPseudopotential[]) {
+function createProvider(pseudo: PseudopotentialItem[]) {
     return new PlanewaveCutoffDataManager({}, { application: espresso, methodData: { pseudo } });
 }
 
