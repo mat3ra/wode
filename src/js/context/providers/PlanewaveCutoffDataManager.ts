@@ -83,18 +83,40 @@ function getSuggestedDensityCutoff(pseudopotential: MethodDataPseudopotential): 
 }
 
 /**
- * The highest cutoffs suggested across the pseudopotentials of all elements, so that every
- * element is converged; 0 for an expansion no pseudopotential suggests a cutoff for.
+ * Cutoffs one element needs: those its pseudopotential suggests, or the fallback (the
+ * application defaults) when it suggests none; 0 for an expansion the fallback leaves unset.
  */
-export function getHighestSuggestedCutoffs(pseudopotentials: MethodDataPseudopotential[] = []) {
+function getElementCutoffs(
+    pseudopotential: MethodDataPseudopotential,
+    fallbackCutoffs: Cutoffs,
+): Required<Cutoffs> {
+    const wavefunction = getSuggestedCutoff(pseudopotential, "wavefunction");
+    if (wavefunction > 0) {
+        return { wavefunction, density: getSuggestedDensityCutoff(pseudopotential) };
+    }
+    return {
+        wavefunction: fallbackCutoffs.wavefunction ?? 0,
+        density: fallbackCutoffs.density ?? 0,
+    };
+}
+
+/**
+ * The highest cutoffs any element needs, so that every element is converged. An element whose
+ * pseudopotential suggests no cutoffs counts with the fallback cutoffs, so these win whenever
+ * they exceed the suggestions of the other elements.
+ */
+export function getHighestSuggestedCutoffs(
+    pseudopotentials: MethodDataPseudopotential[] = [],
+    fallbackCutoffs: Cutoffs = {},
+): Required<Cutoffs> {
     return pseudopotentials.reduce(
-        (highest, pseudopotential) => ({
-            wavefunction: Math.max(
-                highest.wavefunction,
-                getSuggestedCutoff(pseudopotential, "wavefunction"),
-            ),
-            density: Math.max(highest.density, getSuggestedDensityCutoff(pseudopotential)),
-        }),
+        (highest, pseudopotential) => {
+            const elementCutoffs = getElementCutoffs(pseudopotential, fallbackCutoffs);
+            return {
+                wavefunction: Math.max(highest.wavefunction, elementCutoffs.wavefunction),
+                density: Math.max(highest.density, elementCutoffs.density),
+            };
+        },
         { wavefunction: 0, density: 0 },
     );
 }
@@ -148,12 +170,13 @@ class PlanewaveCutoffDataManager extends ContextProvider<Schema, PlanewaveExtern
     }
 
     /**
-     * Cutoffs suggested by the pseudopotentials when they suggest any, otherwise the defaults of
-     * the application.
+     * The highest cutoffs needed by the elements, each counting with its pseudopotential's
+     * suggestions or with the application defaults when it has none; the application defaults
+     * when there are no pseudopotentials.
      */
     getDefaultData(): Cutoffs {
         const applicationDefaults = this.getApplicationDefaultData();
-        const suggested = getHighestSuggestedCutoffs(this.methodData?.pseudo);
+        const suggested = getHighestSuggestedCutoffs(this.methodData?.pseudo, applicationDefaults);
 
         return {
             wavefunction:

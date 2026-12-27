@@ -56,6 +56,26 @@ describe("PlanewaveCutoffDataManager", () => {
         expect(provider.getDefaultData()).to.deep.equal({ wavefunction: 84, density: 300 });
     });
 
+    it("counts an element without suggested cutoffs with the application defaults", () => {
+        const silicon = createPseudopotential("Si", "paw", 20);
+        const lanthanum = { element: "La" as const, type: "paw" as const };
+
+        expect(createProvider([silicon, lanthanum]).getDefaultData()).to.deep.equal({
+            wavefunction: 40,
+            density: 200,
+        });
+    });
+
+    it("keeps suggested cutoffs above the application defaults", () => {
+        const oxygen = createPseudopotential("O", "nc", 84);
+        const lanthanum = { element: "La" as const, type: "paw" as const };
+
+        expect(createProvider([oxygen, lanthanum]).getDefaultData()).to.deep.equal({
+            wavefunction: 84,
+            density: 336,
+        });
+    });
+
     it("derives the density cutoff from the wavefunction cutoff when none is suggested", () => {
         expect(getHighestSuggestedCutoffs([createPseudopotential("Si", "nc", 36)])).to.deep.equal({
             wavefunction: 36,
