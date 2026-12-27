@@ -372,6 +372,7 @@ class Subworkflow<S extends Schema = Schema> extends InMemoryEntity<S> {
 
         const filters = {
             appName,
+            appVersion: this.application.version,
             exchangeCorrelation: {
                 approximation: model.subtype,
                 functional: "functional" in model ? model.functional : undefined,

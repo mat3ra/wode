@@ -1,5 +1,5 @@
 import pytest
-from mat3ra.wode.tools.unit import set_execution_unit_input
+from mat3ra.wode.tools.unit import set_unit_input_content_by_name
 
 
 def _unit():
@@ -15,7 +15,7 @@ def _unit():
 def test_replaces_the_named_input_and_marks_it_manually_changed():
     """isManuallyChanged is what stops the platform re-rendering the runner's placeholders."""
     unit = _unit()
-    set_execution_unit_input(unit, "requirements.txt", "numpy<2\n")
+    set_unit_input_content_by_name(unit, "requirements.txt", "numpy<2\n")
 
     changed = unit["input"][1]
     assert changed["template"]["content"] == "numpy<2\n"
@@ -28,7 +28,7 @@ def test_matches_by_name_not_position():
     """A flavor may list its inputs in any order; position would write into the wrong file."""
     unit = _unit()
     unit["input"].reverse()
-    set_execution_unit_input(unit, "script.py", "print(1)")
+    set_unit_input_content_by_name(unit, "script.py", "print(1)")
 
     by_name = {item["template"]["name"]: item for item in unit["input"]}
     assert by_name["script.py"]["rendered"] == "print(1)"
@@ -37,4 +37,4 @@ def test_matches_by_name_not_position():
 
 def test_unknown_input_name_is_an_error_naming_what_is_available():
     with pytest.raises(KeyError, match="requirements.txt"):
-        set_execution_unit_input(_unit(), "nope.txt", "x")
+        set_unit_input_content_by_name(_unit(), "nope.txt", "x")
