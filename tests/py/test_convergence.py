@@ -2,7 +2,6 @@ import pytest
 from mat3ra.esse.models.workflow.subworkflow.convergence.enum_options import ConvergenceParameterNameEnum
 from mat3ra.made.lattice import Lattice
 from mat3ra.standata.workflows import WorkflowStandata
-
 from mat3ra.wode import Workflow
 
 
@@ -118,9 +117,9 @@ def test_add_non_uniform_energy_convergence():
     assert update_parameter.operand == ConvergenceParameterNameEnum.N_k_nonuniform.value
     assert update_parameter.input == [{"scope": pw_scf.flowchartId, "name": "context"}]
     assert (
-            update_parameter.value
-            == "[[2,2,1][i] + math.floor(iteration * 2 * float(context['kgrid']['reciprocalVectorRatios'][i])) "
-               "for i in range(3)]"
+        update_parameter.value
+        == "[[2,2,1][i] + math.floor(iteration * 2 * float(context['kgrid']['reciprocalVectorRatios'][i])) "
+        "for i in range(3)]"
     )
 
 
@@ -155,9 +154,9 @@ def test_add_non_uniform_2d_energy_convergence():
     assert update_parameter.operand == ConvergenceParameterNameEnum.N_k_nonuniform_2D.value
     assert update_parameter.input == [{"scope": pw_scf.flowchartId, "name": "context"}]
     assert (
-            update_parameter.value
-            == "[[2,2,1][i] + math.floor(iteration * 2 * float(context['kgrid']['reciprocalVectorRatios'][i])) "
-               "for i in range(2)] + [1]"
+        update_parameter.value
+        == "[[2,2,1][i] + math.floor(iteration * 2 * float(context['kgrid']['reciprocalVectorRatios'][i])) "
+        "for i in range(2)] + [1]"
     )
 
 
@@ -171,7 +170,6 @@ def test_lattice_reciprocal_vector_ratios():
     )
 
     assert lattice.reciprocal_vector_ratios == [1.0, 0.5, 0.25]
-
 
     subworkflow = _build_total_energy_subworkflow()
     n_k = ConvergenceParameterNameEnum.N_k.value

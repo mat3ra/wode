@@ -23,6 +23,7 @@ class PointsGridDataProvider(PointsGridDataProviderSchema, ContextProvider):
     divisor: int = Field(default=1)
     dimensions: List[int] = Field(default_factory=lambda: [1, 1, 1], min_length=3, max_length=3)
     shifts: List[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    reciprocalVectorRatios: Optional[List[float]] = Field(default=None, min_length=3, max_length=3)
     gridMetricType: GridMetricType = Field(default=GridMetricType.KPPRA)
     gridMetricValue: float = Field(default=DEFAULT_KPPRA)
     preferGridMetric: bool = Field(default=False)

@@ -7,10 +7,8 @@ from mat3ra.mode.models.dft import DFTModel
 from mat3ra.standata.applications import ApplicationStandata
 from mat3ra.standata.materials import Materials
 from mat3ra.standata.workflows import WorkflowStandata
-
-from mat3ra.wode import Subworkflow, Unit, Workflow, ExecutionUnit
+from mat3ra.wode import ExecutionUnit, Subworkflow, Unit, Workflow
 from mat3ra.wode.context.providers import PointsGridDataProvider
-
 
 SUBWORKFLOW_NAME = "Total Energy"
 SUBWORKFLOW_APPLICATION = Application(**ApplicationStandata.get_by_name_first_match("espresso"))

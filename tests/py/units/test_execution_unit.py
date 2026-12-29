@@ -1,8 +1,8 @@
 import copy
 
 import pytest
-from mat3ra.wode.units.execution import ExecutionUnit
 from fixtures import get_execution_unit_config_by_application_workflow_unit
+from mat3ra.wode.units.execution import ExecutionUnit
 
 UNIT_CONFIG = {
     **get_execution_unit_config_by_application_workflow_unit("espresso", "total_energy", "pw_scf"),

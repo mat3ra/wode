@@ -2,9 +2,10 @@ from typing import Any, Dict, List, Optional, Protocol, cast
 
 from mat3ra.esse.models.workflow.subworkflow.convergence.enum_options import ConvergenceParameterNameEnum
 from mat3ra.utils.extra.jinja import JINJA_EXPRESSION_PATTERN, NUMERIC_VALUE_PATTERN, wrap_text_in_raw_block
-from .convergence.factory import create_convergence_parameter
+
 from ..context.providers import PointsGridDataProvider
 from ..units import Unit
+from .convergence.factory import create_convergence_parameter
 
 CONVERGENCE_PARAMETER_TAG = "hasConvergenceParam"
 CONVERGENCE_RESULT_TAG = "hasConvergenceResult"
@@ -17,6 +18,8 @@ class ConvergenceHost(Protocol):
     def find_unit_with_tag(self, tag: str) -> Optional[Any]: ...
 
     def add_unit(self, unit: Unit, index: Optional[int] = None) -> None: ...
+
+    def get_unit(self, flowchart_id: str) -> Optional[Any]: ...
 
 
 class ConvergenceMixin:
@@ -43,7 +46,9 @@ class ConvergenceMixin:
         return bool(self.convergence_parameter and self.convergence_result)
 
     def convergence_series(self, scope_track: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
-        if not self.has_convergence or not scope_track:
+        parameter_name = self.convergence_parameter
+        result_name = self.convergence_result
+        if not parameter_name or not result_name or not scope_track:
             return []
 
         last_result = object()
@@ -52,8 +57,8 @@ class ConvergenceMixin:
         for scope_item in scope_track:
             item_global = ((scope_item or {}).get("scope") or {}).get("global") or {}
             accumulated_global = {**accumulated_global, **item_global}
-            parameter = accumulated_global.get(self.convergence_parameter)
-            result = accumulated_global.get(self.convergence_result)
+            parameter = accumulated_global.get(parameter_name)
+            result = accumulated_global.get(result_name)
             is_new_result = result is not None and result != last_result
             last_result = result
             if is_new_result:
@@ -67,7 +72,6 @@ class ConvergenceMixin:
                 if item_name == result:
                     return unit
         return None
-
 
     def _build_convergence_units(
         self,
@@ -197,21 +201,21 @@ class ConvergenceMixin:
             if reciprocal_vector_ratios is None:
                 raise ValueError("Non-uniform k-grid convergence requires reciprocal_vector_ratios to be provided.")
 
-        parameter = create_convergence_parameter(
+        convergence_parameter = create_convergence_parameter(
             name=parameter_name.value,
             initial_value=parameter_initial,
             increment=parameter_increment,
             reciprocal_vector_ratios=reciprocal_vector_ratios,
         )
 
-        unit_for_convergence.add_context(parameter.unit_context)
+        unit_for_convergence.add_context(convergence_parameter.unit_context)
 
         self._build_convergence_units(
-            parameter_name=parameter.name,
-            parameter_initial_value=parameter.initial_value,
-            parameter_increment_expr=parameter.increment,
-            parameter_final_value=parameter.final_value,
-            parameter_input=parameter.use_variables_from_unit_context(unit_for_convergence.flowchartId),
+            parameter_name=convergence_parameter.name,
+            parameter_initial_value=convergence_parameter.initial_value,
+            parameter_increment_expr=convergence_parameter.increment,
+            parameter_final_value=convergence_parameter.final_value,
+            parameter_input=convergence_parameter.use_variables_from_unit_context(unit_for_convergence.flowchartId),
             result_name=result,
             result_unit_flowchart_id=unit_for_convergence.flowchartId,
             execution_unit_flowchart_id=unit_for_convergence.flowchartId,

@@ -20,7 +20,7 @@ repos:
     hooks:
       - id: lint-staged
         name: lint-staged
-        language: node
+        language: system
         entry: npx lint-staged
         verbose: true
         pass_filenames: false
