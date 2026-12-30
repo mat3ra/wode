@@ -48,7 +48,7 @@
         "@mat3ra/made": "2026.12.21-0",
         "@mat3ra/mode": "^2026.12.24-0",
         "@mat3ra/prode": "^2026.12.30-0",
-        "@mat3ra/standata": "https://github.com/mat3ra/standata/releases/download/wip-13b88c1/standata.tgz",
+        "@mat3ra/standata": "https://github.com/mat3ra/standata/releases/download/wip-7a86f3c/standata.tgz",
         "@mat3ra/tsconfig": "^2024.6.3-0",
         "@mat3ra/utils": "2026.12.6-0",
         "@typescript-eslint/eslint-plugin": "^5.62.0",
