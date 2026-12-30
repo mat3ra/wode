@@ -9,8 +9,9 @@ import {
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import esseSchemas from "@mat3ra/esse/dist/js/schemas.json";
 import { Material } from "@mat3ra/made";
-import { ApplicationRegistry, WorkflowStandata } from "@mat3ra/standata";
+import { ApplicationRegistry } from "@mat3ra/standata";
 import StandataDriver from "@mat3ra/standata/dist/js/StandataDriver";
+import { WorkflowStandata } from "@mat3ra/standata/dist/js/workflow";
 import { expect } from "chai";
 import type { JSONSchema7 } from "json-schema";
 import type { WorkflowRenderContext } from "src/js/Workflow";
