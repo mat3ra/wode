@@ -20,13 +20,14 @@ def set_assignment_unit_value_by_name(workflow: Workflow, unit_name: str, value:
     Raises:
         ValueError: If no subworkflow has a unit of that name.
     """
-    subworkflows = [
-        subworkflow for subworkflow in workflow.subworkflows if subworkflow.get_unit_by_name(name=unit_name)
+    units_by_subworkflow = [
+        (subworkflow, unit)
+        for subworkflow in workflow.subworkflows
+        if (unit := subworkflow.get_unit_by_name(name=unit_name)) is not None
     ]
-    if not subworkflows:
+    if not units_by_subworkflow:
         raise ValueError(f"The workflow has no '{unit_name}' unit.")
-    for subworkflow in subworkflows:
-        unit = subworkflow.get_unit_by_name(name=unit_name)
+    for subworkflow, unit in units_by_subworkflow:
         unit.value = value
         subworkflow.set_unit(unit)
     return workflow

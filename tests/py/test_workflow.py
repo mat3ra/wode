@@ -5,7 +5,6 @@ import pytest
 from mat3ra.standata.applications import ApplicationStandata
 from mat3ra.standata.subworkflows import SubworkflowStandata
 from mat3ra.standata.workflows import WorkflowStandata
-
 from mat3ra.wode import Subworkflow, Unit, Workflow
 
 WORKFLOW_HASHES_PATH = os.path.join(os.path.dirname(__file__), "../fixtures/workflow_hashes.json")
@@ -213,4 +212,3 @@ def test_calculate_hash(workflow, app):
     fixture = next(w for w in workflows if w["name"] == BAND_GAP_WORKFLOW_NAME)
     wf = Workflow(**{k: v for k, v in fixture.items() if k != "hash"})
     assert wf.hash == expected_hash
-

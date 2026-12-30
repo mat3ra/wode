@@ -195,6 +195,7 @@ class FlowchartUnitsManager(Generic[UnitT]):
         Returns:
             True if successful, False otherwise
         """
+        target_unit: Optional[UnitT]
         if unit is not None:
             target_unit = unit
         elif unit_flowchart_id is not None:

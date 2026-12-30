@@ -27,9 +27,15 @@ import JSONSchemaDataProvider, {
     type JinjaExternalContext,
 } from "../../base/JSONSchemaDataProvider";
 
+export type MethodDataPseudopotential = {
+    element: AtomicElementValue;
+    filename?: string;
+    path?: string;
+};
+
 // TODO: create a task to define correct type for MethodData
 type MethodData = BaseMethod["data"] & {
-    pseudo?: { element: AtomicElementValue; filename?: string; path?: string }[];
+    pseudo?: MethodDataPseudopotential[];
 };
 
 export type MethodDataExternalContext = {

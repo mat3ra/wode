@@ -74,6 +74,8 @@ class Workflow(WorkflowSchema, HashedEntityMixin, InMemoryEntitySnakeCase, Flowc
         new_context: Optional[Dict[str, Any]] = None,
     ):
         target_unit = self.get_unit_by_name(name=unit_name, name_regex=unit_name_regex)
+        if target_unit is None:
+            raise ValueError(f"The workflow has no unit matching name={unit_name!r}, regex={unit_name_regex!r}.")
         target_unit.set_context(new_context or [])
 
     def _find_relaxation_subworkflow(self) -> Optional[Subworkflow]:

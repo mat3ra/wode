@@ -5,20 +5,26 @@ from typing import Any, Dict
 from mat3ra.standata.applications import ApplicationStandata
 
 
-def build_execution_unit_config(config: Dict[str, Any]) -> Dict[str, Any]:
-    app = config.get("application") if isinstance(config.get("application"), dict) else {}
-    exe = config.get("executable") if isinstance(config.get("executable"), dict) else {}
+def _get_dictionary(config: Dict[str, Any], key: str) -> Dict[str, Any]:
+    value = config.get(key)
+    return value if isinstance(value, dict) else {}
 
-    app_name = app.get("name")
-    exe_name = exe.get("name")
-    if not app_name or not exe_name or exe.get("results"):
+
+def build_execution_unit_config(config: Dict[str, Any]) -> Dict[str, Any]:
+    application = _get_dictionary(config, "application")
+    executable = _get_dictionary(config, "executable")
+
+    application_name = application.get("name")
+    executable_name = executable.get("name")
+    if not application_name or not executable_name or executable.get("results"):
         return config
 
-    exe_full = ApplicationStandata.get_executable_flavor_map_by_application_name(app_name).get(exe_name) or {}
-    results = exe_full.get("results") if isinstance(exe_full, dict) else None
+    executable_flavor_map = ApplicationStandata.get_executable_flavor_map_by_application_name(application_name)
+    full_executable = executable_flavor_map.get(executable_name) or {}
+    results = full_executable.get("results") if isinstance(full_executable, dict) else None
     if not results:
         return config
 
     updated = dict(config)
-    updated["executable"] = {**exe, "results": results}
+    updated["executable"] = {**executable, "results": results}
     return updated

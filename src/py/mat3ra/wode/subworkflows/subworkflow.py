@@ -11,10 +11,10 @@ from mat3ra.mode.models.factory import ModelFactory
 from mat3ra.utils.uuid import get_uuid
 from pydantic import ConfigDict, Field, SerializeAsAny, field_validator
 
-from .convergence_mixin import ConvergenceMixin
 from ..mixins import FlowchartUnitsManager
 from ..units import ExecutionUnit, SubworkflowUnit, Unit
 from ..units.builders import build_execution_unit_config
+from .convergence_mixin import ConvergenceMixin
 
 
 class Subworkflow(
@@ -101,9 +101,7 @@ class Subworkflow(
             **external_context,
             "application": self.application.to_dict(),
             "methodData": self.method_data.model_dump(mode="json", by_alias=True),
-            "subworkflowContext": {
-                unit.operand: unit.value for unit in self.units if unit.type == "assignment"
-            },
+            "subworkflowContext": {unit.operand: unit.value for unit in self.units if unit.type == "assignment"},
         }
         for unit in self.units:
             if isinstance(unit, ExecutionUnit):

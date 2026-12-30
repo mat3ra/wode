@@ -1,5 +1,6 @@
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type { CutoffsContextItemSchema } from "@mat3ra/esse/dist/js/types";
+import { PseudopotentialMetaProperty } from "@mat3ra/prode";
 import type { JSONSchema7 } from "json-schema";
 
 import applicationContextMixin, {
@@ -10,11 +11,20 @@ import ContextProvider, {
     type BaseExternalContext,
     type UnitContext,
 } from "./base/ContextProvider";
+import type {
+    MethodDataExternalContext,
+    MethodDataPseudopotential,
+} from "./by_application/espresso/QEPWXInputDataManager";
 
 type ApplicationName = "vasp" | "espresso" | "q3";
 
 type Schema = CutoffsContextItemSchema;
-type PlanewaveExternalContext = BaseExternalContext & ApplicationExternalContext;
+type PlanewaveExternalContext = BaseExternalContext &
+    ApplicationExternalContext &
+    MethodDataExternalContext;
+
+type Cutoffs = { wavefunction?: number; density?: number };
+type PseudopotentialConfig = ConstructorParameters<typeof PseudopotentialMetaProperty>[0];
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 interface PlanewaveCutoffDataManager extends ApplicationContextMixin {}
@@ -36,6 +46,50 @@ const defaultData = {
     density: undefined,
 };
 
+/**
+ * Cutoffs one element needs: those its pseudopotential suggests, or the fallback (the
+ * application defaults) when it suggests none; 0 for an expansion the fallback leaves unset.
+ * Method data items are pseudopotential file data items (see `PseudopotentialMethod.pseudo` in
+ * `@mat3ra/mode`); `MethodDataPseudopotential` types only the fields the input providers read.
+ */
+function getElementCutoffs(
+    methodDataPseudopotential: MethodDataPseudopotential,
+    fallbackCutoffs: Cutoffs,
+): Required<Cutoffs> {
+    const pseudopotential = new PseudopotentialMetaProperty(
+        methodDataPseudopotential as PseudopotentialConfig,
+    );
+    const wavefunction = pseudopotential.getSuggestedCutoff("wavefunction");
+    if (wavefunction > 0) {
+        return { wavefunction, density: pseudopotential.getSuggestedDensityCutoff() };
+    }
+    return {
+        wavefunction: fallbackCutoffs.wavefunction ?? 0,
+        density: fallbackCutoffs.density ?? 0,
+    };
+}
+
+/**
+ * The highest cutoffs any element needs, so that every element is converged. An element whose
+ * pseudopotential suggests no cutoffs counts with the fallback cutoffs, so these win whenever
+ * they exceed the suggestions of the other elements.
+ */
+export function getHighestSuggestedCutoffs(
+    pseudopotentials: MethodDataPseudopotential[] = [],
+    fallbackCutoffs: Cutoffs = {},
+): Required<Cutoffs> {
+    return pseudopotentials.reduce(
+        (highest, pseudopotential) => {
+            const elementCutoffs = getElementCutoffs(pseudopotential, fallbackCutoffs);
+            return {
+                wavefunction: Math.max(highest.wavefunction, elementCutoffs.wavefunction),
+                density: Math.max(highest.density, elementCutoffs.density),
+            };
+        },
+        { wavefunction: 0, density: 0 },
+    );
+}
+
 const jsonSchemaId = "context-providers-directory/planewave-cutoffs-context-provider";
 
 class PlanewaveCutoffDataManager extends ContextProvider<Schema, PlanewaveExternalContext> {
@@ -54,6 +108,8 @@ class PlanewaveCutoffDataManager extends ContextProvider<Schema, PlanewaveExtern
 
     readonly extraData = {};
 
+    readonly methodData: PlanewaveExternalContext["methodData"];
+
     static createFromUnitContext(
         unitContext: UnitContext,
         externalContext: PlanewaveExternalContext,
@@ -66,6 +122,7 @@ class PlanewaveCutoffDataManager extends ContextProvider<Schema, PlanewaveExtern
     constructor(contextItem: Partial<Schema>, externalContext: PlanewaveExternalContext) {
         super(contextItem, externalContext);
         this.initApplicationContextMixin(externalContext);
+        this.methodData = externalContext.methodData;
 
         const { wavefunction, density } = this.getDefaultData();
 
@@ -81,7 +138,25 @@ class PlanewaveCutoffDataManager extends ContextProvider<Schema, PlanewaveExtern
         this.jsonSchema = jsonSchema;
     }
 
-    getDefaultData() {
+    /**
+     * The highest cutoffs needed by the elements, each counting with its pseudopotential's
+     * suggestions or with the application defaults when it has none; the application defaults
+     * when there are no pseudopotentials.
+     */
+    getDefaultData(): Cutoffs {
+        const applicationDefaults = this.getApplicationDefaultData();
+        const suggested = getHighestSuggestedCutoffs(this.methodData?.pseudo, applicationDefaults);
+
+        return {
+            wavefunction:
+                suggested.wavefunction > 0
+                    ? suggested.wavefunction
+                    : applicationDefaults.wavefunction,
+            density: suggested.density > 0 ? suggested.density : applicationDefaults.density,
+        };
+    }
+
+    private getApplicationDefaultData(): Cutoffs {
         const applicationName = this.application.name;
 
         // Type-safe check: ensure application name is valid and exists in config
