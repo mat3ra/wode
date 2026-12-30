@@ -25,7 +25,7 @@ import type {
 import { ComputedEntityMixin, computedEntityMixin } from "@mat3ra/ide/dist/js/compute";
 import type { Material } from "@mat3ra/made";
 import type { MetaPropertyHolder } from "@mat3ra/prode";
-import { setUnitLinks, SubworkflowStandata } from "@mat3ra/standata";
+import { RelaxationSubworkflowStandata, setUnitLinks } from "@mat3ra/standata";
 import { Utils } from "@mat3ra/utils";
 
 import type { MaterialExternalContext } from "./context/mixins/MaterialContextMixin";
@@ -369,9 +369,10 @@ class Workflow<S extends Schema = Schema> extends InMemoryEntity<S> implements W
 
     private getStandataRelaxationSubworkflow() {
         // TODO: fix standata type
-        const subworkflow = new SubworkflowStandata().getRelaxationSubworkflowByApplication(
-            this.subworkflowInstances[0].application.name,
-        ) as unknown as SubworkflowSchema | undefined;
+        const subworkflow =
+            new RelaxationSubworkflowStandata().getRelaxationSubworkflowByApplication(
+                this.subworkflowInstances[0].application.name,
+            ) as unknown as SubworkflowSchema | undefined;
 
         if (!subworkflow) {
             return undefined;

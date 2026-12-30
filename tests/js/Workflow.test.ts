@@ -14,8 +14,9 @@ import type {
     ExecutionUnitSchema,
 } from "@mat3ra/esse/dist/js/types";
 import { Material } from "@mat3ra/made";
-import { ApplicationRegistry, WorkflowStandata } from "@mat3ra/standata";
+import { ApplicationRegistry } from "@mat3ra/standata";
 import StandataDriver from "@mat3ra/standata/dist/js/StandataDriver";
+import { WorkflowStandata } from "@mat3ra/standata/dist/js/workflow";
 import { expect } from "chai";
 import type { JSONSchema7 } from "json-schema";
 import type { WorkflowRenderContext } from "src/js/Workflow";
