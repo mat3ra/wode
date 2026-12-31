@@ -1,9 +1,9 @@
-import { PERIODIC_TABLE } from "@exabyte-io/periodic-table.js";
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type {
     InputContextItemSchema,
     NWChemTotalEnergyContextProviderSchema,
 } from "@mat3ra/esse/dist/js/types";
+import { PERIODIC_TABLE } from "@mat3ra/periodic-table";
 import type { JSONSchema7 } from "json-schema";
 
 import materialContextMixin, {

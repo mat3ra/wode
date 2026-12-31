@@ -1,4 +1,3 @@
-import { PERIODIC_TABLE } from "@exabyte-io/periodic-table.js";
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type {
     BaseMethod,
@@ -6,6 +5,7 @@ import type {
     QEPwxContextProviderSchema,
 } from "@mat3ra/esse/dist/js/types";
 import type { AtomicElementValue } from "@mat3ra/made/dist/js/basis/elements";
+import { PERIODIC_TABLE } from "@mat3ra/periodic-table";
 import type { JSONSchema7 } from "json-schema";
 import path from "path";
 
