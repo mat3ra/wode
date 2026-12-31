@@ -1,4 +1,3 @@
-import { math as codeJSMath } from "@mat3ra/code/dist/js/math";
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type { JSONSchema } from "@mat3ra/esse/dist/js/esse/utils";
 import type {
@@ -7,6 +6,7 @@ import type {
     PointsPathDataProviderSchema,
 } from "@mat3ra/esse/dist/js/types";
 import { type ReciprocalLattice, Made } from "@mat3ra/made";
+import { Utils } from "@mat3ra/utils";
 
 import applicationContextMixin, {
     type ApplicationContextMixin,
@@ -157,7 +157,7 @@ abstract class PointsPathFormDataProvider<N extends Schema["name"]> extends Mixi
                 return acc;
             }
 
-            const middlePoints = codeJSMath.calculateSegmentsBetweenPoints3D(
+            const middlePoints = Utils.math.calculateSegmentsBetweenPoints3D(
                 startPoint.coordinates,
                 nextPoint.coordinates,
                 startPoint.steps,
