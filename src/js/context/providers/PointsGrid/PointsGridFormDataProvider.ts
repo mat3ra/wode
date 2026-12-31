@@ -1,5 +1,4 @@
 import { Units } from "@mat3ra/code/dist/js/constants";
-import { math as codeJSMath } from "@mat3ra/code/dist/js/math";
 import JSONSchemasInterface from "@mat3ra/esse/dist/js/esse/JSONSchemasInterface";
 import type {
     GridContextItemSchema,
@@ -7,6 +6,7 @@ import type {
     Vector3DSchema,
 } from "@mat3ra/esse/dist/js/types";
 import { type ReciprocalLattice, Made } from "@mat3ra/made";
+import { Utils } from "@mat3ra/utils";
 import type { JSONSchema7, JSONSchema7Definition } from "json-schema";
 
 import materialContextMixin, {
@@ -115,7 +115,7 @@ abstract class PointsGridFormDataProvider<N extends Schema["name"]> extends Mixi
         );
         this.dimensions = this.data?.dimensions || this.defaultDimensions;
         this.reciprocalVectorRatios = this.reciprocalLattice.reciprocalVectorRatios.map((r) =>
-            Number(codeJSMath.numberToPrecision(r, 3)),
+            Number(Utils.math.numberToPrecision(r, 3)),
         ) as Vector3DSchema;
     }
 
